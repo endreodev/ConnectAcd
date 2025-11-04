@@ -1,30 +1,28 @@
 import 'package:flutter/foundation.dart';
 
 class LicenseService {
-  static final DateTime _expirationDate = DateTime(2025, 12, 31);
-
   /// Verifica se a licença está válida
-  /// Retorna true se a data atual for anterior à data de expiração
+  /// Sempre retorna true (sem validação de expiração)
   static bool isLicenseValid() {
-    final now = DateTime.now();
-    return now.isBefore(_expirationDate);
+    return true;
   }
 
   /// Retorna a data de expiração da licença
-  static DateTime get expirationDate => _expirationDate;
+  /// Retorna uma data muito distante no futuro
+  static DateTime get expirationDate => DateTime(2099, 12, 31);
 
   /// Retorna quantos dias restam até a expiração
-  /// Valor negativo indica que já expirou
+  /// Sempre retorna um valor alto
   static int getDaysUntilExpiration() {
     final now = DateTime.now();
-    final difference = _expirationDate.difference(now);
+    final difference = expirationDate.difference(now);
     return difference.inDays;
   }
 
   /// Verifica se está próximo da expiração (7 dias)
+  /// Sempre retorna false (nunca próximo da expiração)
   static bool isNearExpiration() {
-    final daysUntilExpiration = getDaysUntilExpiration();
-    return daysUntilExpiration <= 7 && daysUntilExpiration > 0;
+    return false;
   }
 
   /// Informações de contato do desenvolvedor
@@ -37,7 +35,7 @@ class LicenseService {
     if (kDebugMode) {
       print('=== LICENSE STATUS ===');
       print('Current Date: ${DateTime.now()}');
-      print('Expiration Date: $_expirationDate');
+      print('Expiration Date: $expirationDate');
       print('Is Valid: ${isLicenseValid()}');
       print('Days Until Expiration: ${getDaysUntilExpiration()}');
       print('Is Near Expiration: ${isNearExpiration()}');

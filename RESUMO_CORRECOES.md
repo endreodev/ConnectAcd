@@ -1,7 +1,7 @@
 # ✅ Correções de Crashes - Resumo Executivo
 
 ## 🎯 Problema
-App apresentava mensagem: **"connect_baggio closed because this app has a bug"** em produção.
+App apresentava mensagem: **"connect_acd closed because this app has a bug"** em produção.
 
 ## 🛡️ Solução Implementada
 

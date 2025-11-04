@@ -2,7 +2,7 @@
 
 ## ⚠️ URGENTE - Configure estes secrets AGORA para gerar builds de produção
 
-Vá em: https://github.com/endreodev/Connect_Baggio/settings/secrets/actions
+Vá em: https://github.com/endreodev/ConnectAcd/settings/secrets/actions
 
 Clique em **"New repository secret"** para cada um:
 
@@ -31,7 +31,7 @@ Clique em **"New repository secret"** para cada um:
 
 ### 4. ANDROID_KEY_ALIAS
 **Nome**: `ANDROID_KEY_ALIAS`
-**Valor**: `connect-baggio`
+**Valor**: `connect-acd`
 
 ---
 
@@ -45,7 +45,7 @@ Clique em **"New repository secret"** para cada um:
 ## ⚠️ IMPORTANTE:
 - Cole o BASE64 EXATAMENTE como está acima (uma linha só)
 - Use as senhas que você digitou no keytool
-- O alias é: `connect-baggio`
+- O alias é: `connect-acd`
 
 ## 🎯 VERIFICAÇÃO:
 Depois de configurar, o próximo build deve mostrar:

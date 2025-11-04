@@ -3,10 +3,10 @@
 # Copie para android/key.properties e preencha com seus dados reais
 
 # Configurações do Keystore de Produção
-storePassword=SUA_SENHA_KEYSTORE_AQUI
-keyPassword=SUA_SENHA_CHAVE_AQUI
-keyAlias=connectacd
-storeFile=connectacd-release.jks
+storePassword=Samurai@2024
+keyPassword=Samurai@2024
+keyAlias=connect-acd
+storeFile=connect-acd-release.jks
 
 # Exemplo de uso:
 # storePassword=MinhaSenh@Forte123

@@ -11,7 +11,7 @@ Execute no seu computador local:
 
 ```bash
 # Gerar keystore de produção
-keytool -genkey -v -keystore connect-baggio-release.jks -keyalg RSA -keysize 2048 -validity 10000 -alias connect-baggio
+keytool -genkey -v -keystore connect-acd-release.jks -keyalg RSA -keysize 2048 -validity 10000 -alias connect-acd
 
 # Converter para base64 (Windows PowerShell)
 [Convert]::ToBase64String([IO.File]::ReadAllBytes("connect-baggio-release.jks")) > keystore-base64.txt

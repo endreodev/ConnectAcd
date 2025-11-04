@@ -1,5 +1,5 @@
 # ConnectACD - Telnet Client
-Um cliente Telnet moderno desenvolvido em Flutter para conex�es seguras de terminal.
+Um cliente Telnet moderno desenvolvido em Flutter para conex�es seguras de terminal.
 
 ## Funcionalidades
 
@@ -97,7 +97,7 @@ lib/
 ```bash
 # Clonar o repositório
 git clone <repo-url>
-cd connect_baggio
+cd connect_acd
 
 # Instalar dependências
 flutter pub get
