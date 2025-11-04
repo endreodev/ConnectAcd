@@ -38,7 +38,7 @@ O próximo build deve mostrar:
 
 Verifique se os secrets estão configurados corretamente no environment "app":
 
-1. Vá em: `https://github.com/endreodev/Connect_Baggio/settings/environments`
+1. Vá em: `https://github.com/endreodev/Connect_Acd/settings/environments`
 2. Clique em "app"
 3. Verifique se estes 4 secrets estão lá:
    - `ANDROID_KEYSTORE_BASE64`

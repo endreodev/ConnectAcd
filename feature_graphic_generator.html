@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Feature Graphic Generator - ConnectACD</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Arial, sans-serif;
+            background: #f5f5f5;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 20px;
+        }
+        
+        h1 {
+            color: #1a237e;
+            margin-bottom: 10px;
+        }
+        
+        .info {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            max-width: 800px;
+        }
+        
+        .canvas-container {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        
+        canvas {
+            border: 2px solid #ddd;
+            border-radius: 4px;
+            max-width: 100%;
+            height: auto;
+        }
+        
+        .controls {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        
+        button {
+            background: #1a237e;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 16px;
+            transition: background 0.3s;
+        }
+        
+        button:hover {
+            background: #4a148c;
+        }
+        
+        .specs {
+            color: #666;
+            font-size: 14px;
+            margin-top: 10px;
+        }
+    </style>
+</head>
+<body>
+    <h1>Feature Graphic Generator - ConnectACD</h1>
+    
+    <div class="info">
+        <h2>📏 Especificações do Google Play</h2>
+        <ul class="specs">
+            <li>✓ Tamanho: 1024 x 500 pixels</li>
+            <li>✓ Formato: PNG ou JPEG</li>
+            <li>✓ Tamanho máximo: 15 MB</li>
+            <li>✓ Usado na listagem da loja</li>
+        </ul>
+    </div>
+    
+    <div class="canvas-container">
+        <canvas id="featureGraphic" width="1024" height="500"></canvas>
+    </div>
+    
+    <div class="controls">
+        <button onclick="downloadImage()">📥 Baixar PNG</button>
+        <button onclick="regenerate()">🔄 Regenerar</button>
+    </div>
+    
+    <script>
+        const canvas = document.getElementById('featureGraphic');
+        const ctx = canvas.getContext('2d');
+        
+        function drawFeatureGraphic() {
+            // Gradiente de fundo
+            const gradient = ctx.createLinearGradient(0, 0, 1024, 500);
+            gradient.addColorStop(0, '#1a237e');
+            gradient.addColorStop(1, '#4a148c');
+            
+            ctx.fillStyle = gradient;
+            ctx.fillRect(0, 0, 1024, 500);
+            
+            // Elementos decorativos
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.1)';
+            ctx.lineWidth = 2;
+            
+            // Linhas de código estilo
+            for (let i = 0; i < 10; i++) {
+                ctx.beginPath();
+                ctx.moveTo(50, 50 + i * 40);
+                ctx.lineTo(300 + Math.random() * 200, 50 + i * 40);
+                ctx.stroke();
+            }
+            
+            // Ícone de terminal (representação simples)
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.3)';
+            ctx.lineWidth = 4;
+            ctx.strokeRect(100, 150, 250, 200);
+            
+            // Símbolo >
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.3)';
+            ctx.font = 'bold 60px monospace';
+            ctx.fillText('>', 150, 280);
+            ctx.fillText('_', 200, 280);
+            
+            // Texto principal - ConnectACD
+            ctx.fillStyle = '#ffffff';
+            ctx.font = 'bold 90px Arial';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            
+            // Sombra do texto
+            ctx.shadowColor = 'rgba(0, 0, 0, 0.5)';
+            ctx.shadowBlur = 10;
+            ctx.shadowOffsetX = 3;
+            ctx.shadowOffsetY = 3;
+            
+            ctx.fillText('ConnectACD', 650, 200);
+            
+            // Subtítulo
+            ctx.shadowBlur = 5;
+            ctx.font = '36px Arial';
+            ctx.fillText('Cliente Telnet Moderno', 650, 280);
+            
+            // Recursos
+            ctx.shadowBlur = 0;
+            ctx.shadowOffsetX = 0;
+            ctx.shadowOffsetY = 0;
+            ctx.font = '20px Arial';
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.8)';
+            ctx.fillText('✓ Conexões Seguras  ✓ Terminal Avançado  ✓ Multi-plataforma', 650, 350);
+        }
+        
+        function downloadImage() {
+            const link = document.createElement('a');
+            link.download = 'feature_graphic_connectacd.png';
+            link.href = canvas.toDataURL('image/png');
+            link.click();
+            
+            alert('✅ Imagem baixada!\n\nAgora faça upload no Google Play Console:\n1. Acesse a seção "Recursos gráficos"\n2. Clique em "Adicionar recurso gráfico"\n3. Selecione o arquivo baixado');
+        }
+        
+        function regenerate() {
+            ctx.clearRect(0, 0, 1024, 500);
+            drawFeatureGraphic();
+        }
+        
+        // Desenhar ao carregar
+        drawFeatureGraphic();
+    </script>
+</body>
+</html>

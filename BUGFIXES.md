@@ -1,4 +1,4 @@
-# Bug Fixes - Connect Baggio App
+# Bug Fixes - Connect Acd App
 
 ## Problemas Identificados e Corrigidos
 
@@ -50,7 +50,7 @@ void main() {
     DeviceOrientation.landscapeRight,
   ]);
   
-  runApp(const ConnectBaggioApp());
+  runApp(const ConnectAcdApp());
 }
 ```
 

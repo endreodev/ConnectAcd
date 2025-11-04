@@ -58,7 +58,7 @@ android/app/src/main/res/
 ### 3. **Configurações de Build**
 ```kotlin
 defaultConfig {
-    applicationId = "com.ibyt.connect_baggio"  // ID único e consistente
+    applicationId = "com.ibyt.connect_acd"  // ID único e consistente
     versionCode = flutter.versionCode          // Extraído do pubspec.yaml
     versionName = flutter.versionName          // Extraído do pubspec.yaml
     

@@ -41,29 +41,29 @@ jobs:
         cd build/ios/iphoneos
         mkdir -p Payload
         cp -r Runner.app Payload/
-        zip -r ConnectBaggio-debug.ipa Payload/
+        zip -r ConnectAcd-debug.ipa Payload/
 
     - name: Create IPA (Release)
       run: |
         cd build/ios/iphoneos
         mkdir -p Payload
         cp -r Runner.app Payload/
-        zip -r ConnectBaggio-release.ipa Payload/
+        zip -r ConnectAcd-release.ipa Payload/
         
     - name: Upload IPA Debug
       uses: actions/upload-artifact@v4
       with:
-        name: ConnectBaggio-iOS-Debug
-        path: build/ios/iphoneos/ConnectBaggio-debug.ipa
+        name: ConnectAcd-iOS-Debug
+        path: build/ios/iphoneos/ConnectAcd-debug.ipa
 
     - name: Upload IPA Release
       uses: actions/upload-artifact@v4
       with:
-        name: ConnectBaggio-iOS-Release
-        path: build/ios/iphoneos/ConnectBaggio-release.ipa
+        name: ConnectAcd-iOS-Release
+        path: build/ios/iphoneos/ConnectAcd-release.ipa
         
     - name: Upload App Bundle
       uses: actions/upload-artifact@v4
       with:
-        name: ConnectBaggio-iOS-App
+        name: ConnectAcd-iOS-App
         path: build/ios/iphoneos/Runner.app

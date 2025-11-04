@@ -37,7 +37,7 @@ buildTypes {
 
 ### Passo 2: Upload no Google Play Console
 1. Acesse [Google Play Console](https://play.google.com/console)
-2. Selecione seu app **Connect Baggio**
+2. Selecione seu app **Connect Acd**
 3. Vá em **Versões** → **App Bundle Explorer**
 4. Encontre a versão **v1.4.0+1**
 5. Clique em **Downloads** → **Fazer upload do arquivo de desofuscação**

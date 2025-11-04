@@ -45,7 +45,7 @@ class _AboutScreenState extends State<AboutScreen> {
                   ),
                   const SizedBox(height: 16),
                   const Text(
-                    'Connect Baggio',
+                    'Connect Acd',
                     style: TextStyle(
                       fontSize: 28,
                       fontWeight: FontWeight.bold,

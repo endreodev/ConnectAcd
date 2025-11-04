@@ -22,8 +22,8 @@
     <string>manual</string>
     <key>provisioningProfiles</key>
     <dict>
-        <key>com.ibyt.connect_baggio</key>
-        <string>Connect Baggio Distribution</string>
+        <key>com.ibyt.connect_acd</key>
+        <string>Connect Acd Distribution</string>
     </dict>
 </dict>
 </plist>

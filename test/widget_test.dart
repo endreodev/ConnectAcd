@@ -7,12 +7,12 @@
 
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:connect_baggio/main.dart';
+import 'package:connect_acd/main.dart';
 
 void main() {
   testWidgets('App starts correctly', (WidgetTester tester) async {
     // Build our app and trigger a frame.
-    await tester.pumpWidget(const ConnectBaggioApp());
+    await tester.pumpWidget(const ConnectAcdApp());
 
     // Verify that our app starts with the home screen
     expect(find.text('Telnet Connections'), findsOneWidget);

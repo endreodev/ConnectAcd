@@ -170,16 +170,16 @@ jobs:
             
             # Verificar se o IPA foi criado
             if ls build/*.ipa 1> /dev/null 2>&1; then
-              mv build/*.ipa build/ConnectBaggio-appstore.ipa
+              mv build/*.ipa build/ConnectAcd-appstore.ipa
               echo "Signed IPA created successfully"
             else
               echo "Failed to create signed IPA, falling back to unsigned"
               cd ../build/ios/iphoneos
               mkdir -p Payload
               cp -r Runner.app Payload/
-              zip -r ConnectBaggio-unsigned.ipa Payload/
+              zip -r ConnectAcd-unsigned.ipa Payload/
               mkdir -p ../../../ios/build
-              mv ConnectBaggio-unsigned.ipa ../../../ios/build/ConnectBaggio-appstore.ipa
+              mv ConnectAcd-unsigned.ipa ../../../ios/build/ConnectAcd-appstore.ipa
             fi
           else
             # Build sem assinatura (para desenvolvimento)
@@ -191,11 +191,11 @@ jobs:
               cd build/ios/iphoneos
               mkdir -p Payload
               cp -r Runner.app Payload/
-              zip -r ConnectBaggio-unsigned.ipa Payload/
+              zip -r ConnectAcd-unsigned.ipa Payload/
               
               # Criar diretório ios/build se não existir
               mkdir -p ../../../ios/build
-              mv ConnectBaggio-unsigned.ipa ../../../ios/build/ConnectBaggio-appstore.ipa
+              mv ConnectAcd-unsigned.ipa ../../../ios/build/ConnectAcd-appstore.ipa
               echo "Unsigned IPA created successfully"
             else
               echo "iOS build failed - Runner.app not found"
@@ -205,9 +205,9 @@ jobs:
 
       - name: Verify IPA creation
         run: |
-          if [ -f "ios/build/ConnectBaggio-appstore.ipa" ]; then
+          if [ -f "ios/build/ConnectAcd-appstore.ipa" ]; then
             echo "IPA file created successfully"
-            ls -la ios/build/ConnectBaggio-appstore.ipa
+            ls -la ios/build/ConnectAcd-appstore.ipa
           else
             echo "ERROR: IPA file not found!"
             echo "Contents of ios/build directory:"
@@ -219,7 +219,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: app-release-ipa
-          path: ios/build/ConnectBaggio-appstore.ipa
+          path: ios/build/ConnectAcd-appstore.ipa
           retention-days: 30
 
   release:
@@ -355,7 +355,7 @@ jobs:
           # Prepare release command
           RELEASE_CMD="gh release create \"$TAG_NAME\" \
             --title \"Release $FULL_VERSION - Production Ready\" \
-            --notes \"## 🚀 Connect Baggio $FULL_VERSION
+            --notes \"## 🚀 Connect Acd $FULL_VERSION
 
           Build de produção otimizado com R8/ProGuard e pronto para publicação nas lojas.
 
@@ -365,7 +365,7 @@ jobs:
           - **Mapping**: \`mapping.txt\` - Para desofuscação de crashes (fazer upload no Google Play Console)
 
           ### 🍎 **iOS**
-          - **IPA**: \`ConnectBaggio-appstore.ipa\` - Para App Store
+          - **IPA**: \`ConnectAcd-appstore.ipa\` - Para App Store
 
           ### 🔧 **Melhorias desta versão**
           - ✅ **R8/ProGuard**: Habilitado para redução de tamanho e otimização

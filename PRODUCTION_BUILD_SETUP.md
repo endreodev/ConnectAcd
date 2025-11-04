@@ -59,7 +59,7 @@ base64 upload-keystore.jks > keystore-base64.txt
 3. **Editar ExportOptions.plist**:
    - Abra `ios/ExportOptions.plist`
    - Substitua `YOUR_TEAM_ID` pelo seu Team ID
-   - Substitua `Connect Baggio Distribution` pelo nome do seu provisioning profile
+   - Substitua `Connect Acd Distribution` pelo nome do seu provisioning profile
 
 ## ⚙️ Configuração Manual Local
 
@@ -83,7 +83,7 @@ storeFile=../caminho/para/seu/keystore.jks
 
 - **app-release.apk**: APK assinado para instalação direta
 - **app-release.aab**: Android App Bundle para Google Play Store
-- **ConnectBaggio-appstore.ipa**: IPA assinado para App Store (se configurado)
+- **ConnectAcd-appstore.ipa**: IPA assinado para App Store (se configurado)
 
 ## ⚠️ Notas Importantes
 

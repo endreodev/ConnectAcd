@@ -204,7 +204,7 @@ class _LicenseActivationScreenState extends State<LicenseActivationScreen>
 
                   // Subtítulo
                   Text(
-                    'Sua licença do Connect Baggio expirou em ${LicenseService.expirationDate.day}/${LicenseService.expirationDate.month}/${LicenseService.expirationDate.year}',
+                    'Sua licença do Connect Acd expirou em ${LicenseService.expirationDate.day}/${LicenseService.expirationDate.month}/${LicenseService.expirationDate.year}',
                     style: TextStyle(
                       fontSize: 18,
                       color: Colors.grey.shade600,

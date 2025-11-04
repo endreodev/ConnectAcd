@@ -1,9 +1,9 @@
-# Connect Baggio - Changelog
+# Connect Acd - Changelog
 
 ## [Versão 1.5.1] - 2024-10-29
 
 ### 🛡️ **CORREÇÃO CRÍTICA DE CRASHES EM PRODUÇÃO**
-- **Problema Resolvido**: "Connect_baggio closed because this app has a bug"
+- **Problema Resolvido**: "Connect_acd closed because this app has a bug"
 - **Error Boundary Implementado**: ErrorWidget.builder personalizado evita tela vermelha de erro
 - **Zone Protection**: Toda a aplicação roda em runZonedGuarded para capturar erros assíncronos
 - **Platform Error Handler**: Captura erros de plataforma que causavam crashes silenciosos

@@ -1,4 +1,4 @@
-# Connect Baggio - Atualizações v1.3.0+3
+# Connect Acd - Atualizações v1.3.0+3
 
 ## 🔧 Melhorias Implementadas (27/09/2025)
 

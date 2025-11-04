@@ -2,8 +2,8 @@
 <project version="4">
   <component name="ProjectModuleManager">
     <modules>
-      <module fileurl="file://$PROJECT_DIR$/connect_baggio.iml" filepath="$PROJECT_DIR$/connect_baggio.iml" />
-      <module fileurl="file://$PROJECT_DIR$/android/connect_baggio_android.iml" filepath="$PROJECT_DIR$/android/connect_baggio_android.iml" />
+      <module fileurl="file://$PROJECT_DIR$/connect_acd.iml" filepath="$PROJECT_DIR$/connect_acd.iml" />
+      <module fileurl="file://$PROJECT_DIR$/android/connect_acd_android.iml" filepath="$PROJECT_DIR$/android/connect_acd_android.iml" />
     </modules>
   </component>
 </project>

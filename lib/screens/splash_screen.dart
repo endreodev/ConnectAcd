@@ -319,7 +319,7 @@ class _SplashScreenState extends State<SplashScreen>
           child: Column(
             children: [
               const Text(
-                'Connect Baggio',
+                'Connect Acd',
                 style: TextStyle(
                   fontSize: 32,
                   fontWeight: FontWeight.bold,

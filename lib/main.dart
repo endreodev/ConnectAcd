@@ -52,7 +52,7 @@ void main() {
       });
 
   // Executar app dentro de uma zona protegida
-  runZonedGuarded(() => runApp(const ConnectBaggioApp()), (error, stackTrace) {
+  runZonedGuarded(() => runApp(const ConnectAcdApp()), (error, stackTrace) {
     debugPrint('🔴 Uncaught error in zone: $error');
     debugPrint('Stack trace: $stackTrace');
   });
@@ -94,14 +94,14 @@ void _setupErrorHandling() {
   };
 }
 
-class ConnectBaggioApp extends StatefulWidget {
-  const ConnectBaggioApp({super.key});
+class ConnectAcdApp extends StatefulWidget {
+  const ConnectAcdApp({super.key});
 
   @override
-  State<ConnectBaggioApp> createState() => _ConnectBaggioAppState();
+  State<ConnectAcdApp> createState() => _ConnectAcdAppState();
 }
 
-class _ConnectBaggioAppState extends State<ConnectBaggioApp>
+class _ConnectAcdAppState extends State<ConnectAcdApp>
     with WidgetsBindingObserver {
   final ConnectionManager _connectionManager = ConnectionManager();
 
@@ -239,7 +239,7 @@ class _ConnectBaggioAppState extends State<ConnectBaggioApp>
         ChangeNotifierProvider(create: (_) => _connectionManager),
       ],
       child: MaterialApp(
-        title: 'Connect Baggio',
+        title: 'Connect Acd',
         theme: _buildJohnDeereTheme(),
         home: const SplashScreen(),
         debugShowCheckedModeBanner: false,

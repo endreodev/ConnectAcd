@@ -4,7 +4,7 @@
 
 **Mensagem de Erro**:
 ```
-connect_baggio closed because this app has a bug. 
+connect_acd closed because this app has a bug. 
 Try clearing the app's cache first, and then reopen the app.
 ```
 
@@ -41,7 +41,7 @@ ErrorWidget.builder = (FlutterErrorDetails details) {
 ```dart
 // Toda aplicação roda em zona protegida
 runZonedGuarded(
-  () => runApp(const ConnectBaggioApp()),
+  () => runApp(const ConnectAcdApp()),
   (error, stackTrace) {
     debugPrint('🔴 Uncaught error in zone: $error');
     // App continua rodando

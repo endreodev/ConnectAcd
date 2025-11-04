@@ -77,7 +77,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.ibyt.connect_baggio"
+        applicationId = "com.ibyt.connect_acd"
         minSdk = flutter.minSdkVersion
         targetSdk = flutter.targetSdkVersion
         versionCode = generateVersionCode()

@@ -1,4 +1,4 @@
-package com.ibyt.connect_baggio
+package com.ibyt.connect_acd
 
 import android.Manifest
 import android.content.BroadcastReceiver
@@ -73,7 +73,7 @@ class MainActivity : FlutterActivity() {
 
         // Register for both custom and standard DataWedge actions
         val filter = IntentFilter()
-        filter.addAction("com.ibyt.connect_baggio.SCAN")
+        filter.addAction("com.ibyt.connect_acd.SCAN")
         filter.addAction("com.symbol.datawedge.api.NOTIFICATION_ACTION")
         filter.addAction("com.symbol.datawedge.api.RESULT_ACTION")
         filter.addCategory("android.intent.category.DEFAULT")
@@ -116,7 +116,7 @@ class MainActivity : FlutterActivity() {
 
     private fun createDatawedgeProfile() {
         try {
-            val profileName = "ConnectBaggioProfile"
+            val profileName = "ConnectacdProfile"
             Log.d("DataWedge", "Starting DataWedge profile creation: $profileName")
             
             // Step 1: Create the profile with a delay
@@ -239,7 +239,7 @@ class MainActivity : FlutterActivity() {
             
             val intentParams = Bundle()
             intentParams.putString("intent_output_enabled", "true")
-            intentParams.putString("intent_action", "com.ibyt.connect_baggio.SCAN")
+            intentParams.putString("intent_action", "com.ibyt.connect_acd.SCAN")
             intentParams.putString("intent_delivery", "2") // Broadcast
             intentParams.putString("intent_category", "android.intent.category.DEFAULT")
             // Add these additional parameters for better compatibility
@@ -252,7 +252,7 @@ class MainActivity : FlutterActivity() {
             
             intentIntent.putExtra("com.symbol.datawedge.api.SET_CONFIG", intentConfig)
             sendBroadcast(intentIntent)
-            Log.d("DataWedge", "Intent output configured for: $profileName with action: com.ibyt.connect_baggio.SCAN")
+            Log.d("DataWedge", "Intent output configured for: $profileName with action: com.ibyt.connect_acd.SCAN")
         } catch (e: Exception) {
             Log.e("DataWedge", "Error configuring intent output: ${e.message}")
         }
@@ -314,7 +314,7 @@ class MainActivity : FlutterActivity() {
         Log.d("DataWedge", "Handling intent action: ${intent.action}")
         
         when (intent.action) {
-            "com.ibyt.connect_baggio.SCAN" -> {
+            "com.ibyt.connect_acd.SCAN" -> {
                 Log.d("DataWedge", "=== CUSTOM SCAN ACTION RECEIVED ===")
                 
                 // Log all available extras first
@@ -491,7 +491,7 @@ class MainActivity : FlutterActivity() {
                 }
                 arguments?.containsKey("TEST_BROADCAST") == true -> {
                     // Test our broadcast receiver by sending a test intent
-                    val testIntent = Intent("com.ibyt.connect_baggio.SCAN")
+                    val testIntent = Intent("com.ibyt.connect_acd.SCAN")
                     testIntent.putExtra("com.symbol.datawedge.data_string", "TEST_BARCODE_12345")
                     testIntent.putExtra("com.symbol.datawedge.label_type", "TEST")
                     sendBroadcast(testIntent)

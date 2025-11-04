@@ -32,8 +32,8 @@
 -dontwarn com.symbol.**
 
 # Keep application class and MainActivity
--keep class com.ibyt.connect_baggio.** { *; }
--keep class com.ibyt.connect_baggio.MainActivity { *; }
+-keep class com.ibyt.connect_acd.** { *; }
+-keep class com.ibyt.connect_acd.MainActivity { *; }
 
 # For permission handler
 -keep class com.baseflow.permissionhandler.** { *; }

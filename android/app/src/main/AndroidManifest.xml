@@ -41,7 +41,7 @@
 
             <!-- DataWedge intent filters -->
             <intent-filter>
-                <action android:name="com.ibyt.connect_baggio.SCAN" />
+                <action android:name="com.ibyt.connect_acd.SCAN" />
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
             <intent-filter>
