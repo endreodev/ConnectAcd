@@ -1,0 +1,69 @@
+name: iOS Build (Individual)
+
+on:
+  # Este workflow agora é usado apenas para testes individuais do iOS
+  # O workflow principal dart.yml já inclui build iOS nos releases
+  workflow_dispatch:
+
+jobs:
+  build-ios:
+    runs-on: macos-latest
+    
+    steps:
+    - name: Checkout repository
+      uses: actions/checkout@v4
+      
+    - name: Setup Flutter
+      uses: subosito/flutter-action@v2
+      with:
+        channel: 'stable'
+        cache: true
+        
+    - name: Get dependencies
+      run: |
+        flutter doctor -v
+        flutter pub get
+      
+    # - name: Analyze code
+    #   run: flutter analyze
+      
+    # - name: Run tests
+    #   run: flutter test
+      
+    - name: Build iOS (Debug)
+      run: flutter build ios --debug --no-codesign
+      
+    - name: Build iOS (Release - sem assinatura)
+      run: flutter build ios --release --no-codesign
+      
+    - name: Create IPA (Debug)
+      run: |
+        cd build/ios/iphoneos
+        mkdir -p Payload
+        cp -r Runner.app Payload/
+        zip -r ConnectBaggio-debug.ipa Payload/
+
+    - name: Create IPA (Release)
+      run: |
+        cd build/ios/iphoneos
+        mkdir -p Payload
+        cp -r Runner.app Payload/
+        zip -r ConnectBaggio-release.ipa Payload/
+        
+    - name: Upload IPA Debug
+      uses: actions/upload-artifact@v4
+      with:
+        name: ConnectBaggio-iOS-Debug
+        path: build/ios/iphoneos/ConnectBaggio-debug.ipa
+
+    - name: Upload IPA Release
+      uses: actions/upload-artifact@v4
+      with:
+        name: ConnectBaggio-iOS-Release
+        path: build/ios/iphoneos/ConnectBaggio-release.ipa
+        
+    - name: Upload App Bundle
+      uses: actions/upload-artifact@v4
+      with:
+        name: ConnectBaggio-iOS-App
+        path: build/ios/iphoneos/Runner.app

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Cores John Deere para o launch screen -->
+    <color name="launch_background_color">#367C2B</color> <!-- Verde principal John Deere -->
+    <color name="logo_background">#4A9B3E</color> <!-- Verde claro John Deere -->
+</resources>
