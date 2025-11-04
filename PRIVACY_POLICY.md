@@ -5,7 +5,7 @@
 
 ## 1. Introdução
 
-A IBYT Software ("nós", "nosso" ou "nossa") respeita sua privacidade e está comprometida em proteger seus dados pessoais. Esta Política de Privacidade explica como coletamos, usamos, armazenamos e protegemos suas informações quando você usa o aplicativo ConnectACD ("App", "Aplicativo").
+A IBYT Software respeita sua privacidade e está comprometida em proteger seus dados pessoais. Esta Política de Privacidade explica como coletamos, usamos, armazenamos e protegemos suas informações quando você usa o aplicativo ConnectACD ("App", "Aplicativo").
 
 ## 2. Informações que Coletamos
 
@@ -87,7 +87,7 @@ Não vendemos, alugamos ou compartilhamos suas informações pessoais com tercei
 
 ### 6.3 Como Exercer seus Direitos
 - **Email**: privacy@ibyt.com.br
-- **Telefone**: (11) 99999-9999
+- **Telefone**: (65) 8171-9837
 - **Tempo de Resposta**: Até 30 dias úteis
 
 ## 7. Retenção de Dados
@@ -162,18 +162,17 @@ Não vendemos, alugamos ou compartilhamos suas informações pessoais com tercei
 
 ### 14.1 Controlador de Dados
 **IBYT Software Ltda.**
-- **Endereço**: [Endereço da Empresa]
-- **CNPJ**: [CNPJ da Empresa]
+- **CNPJ**: 53.923.364/0001-00
 - **Email**: privacy@ibyt.com.br
-- **Telefone**: (11) 99999-9999
+- **Telefone**: (65) 8171-9837
+- **Website**: https://ibyt.com.br
 
 ### 14.2 Encarregado de Proteção de Dados (DPO)
-- **Nome**: [Nome do DPO]
 - **Email**: dpo@ibyt.com.br
-- **Telefone**: (11) 99999-9999
+- **Telefone**: (65) 8171-9837
 
 ### 14.3 Ouvidoria
-- **Email**: ouvidoria@ibyt.com.br
+- **Email**: contato@ibyt.com.br
 - **Horário**: Segunda a Sexta, 9h às 18h
 - **Prazo de Resposta**: Até 5 dias úteis
 

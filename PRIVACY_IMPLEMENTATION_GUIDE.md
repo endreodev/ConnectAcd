@@ -151,9 +151,9 @@ https://[SEU_DOMINIO]/privacy_policy.html
 ### Para substituir no arquivo:
 ```
 Email: privacy@ibyt.com.br
-Telefone: (11) 99999-9999
-Endereço: [Endereço completo da IBYT Software]
-CNPJ: [CNPJ da empresa]
+Telefone: (65) 8171-9837
+CNPJ: 53.923.364/0001-00
+Website: https://ibyt.com.br
 ```
 
 ## 🔄 Próximos Passos
