@@ -4,165 +4,730 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Política de Privacidade - ConnectACD</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
     <style>
+        :root {
+            --primary-color: #3b82f6;
+            --secondary-color: #1e40af;
+            --accent-color: #06b6d4;
+            --success-color: #10b981;
+            --warning-color: #f59e0b;
+            --danger-color: #ef4444;
+            --dark-color: #1f2937;
+            --light-color: #f8fafc;
+            --border-color: #e2e8f0;
+            --text-primary: #1a202c;
+            --text-secondary: #4a5568;
+            --text-muted: #718096;
+            --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+            --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+            --shadow-xl: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
         body {
-            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-            line-height: 1.6;
-            color: #333;
-            max-width: 800px;
-            margin: 0 auto;
-            padding: 20px;
-            background-color: #f8f9fa;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            line-height: 1.7;
+            color: var(--text-primary);
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            font-size: 16px;
         }
+
         .container {
-            background: white;
-            padding: 40px;
-            border-radius: 8px;
-            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 2rem;
         }
-        h1 {
-            color: #2c3e50;
-            border-bottom: 3px solid #3498db;
-            padding-bottom: 10px;
+
+        .privacy-card {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(20px);
+            border-radius: 24px;
+            padding: 3rem;
+            box-shadow: var(--shadow-xl);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            position: relative;
+            overflow: hidden;
         }
-        h2 {
-            color: #34495e;
-            margin-top: 30px;
-            border-left: 4px solid #3498db;
-            padding-left: 15px;
+
+        .privacy-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 6px;
+            background: linear-gradient(90deg, var(--primary-color) 0%, var(--accent-color) 100%);
         }
-        h3 {
-            color: #555;
-            margin-top: 25px;
-        }
-        .highlight {
-            background-color: #e8f4fd;
-            padding: 15px;
-            border-left: 4px solid #3498db;
-            margin: 15px 0;
-        }
-        .important {
-            background-color: #fff3cd;
-            border: 1px solid #ffeaa7;
-            padding: 15px;
-            border-radius: 5px;
-            margin: 15px 0;
-        }
-        .contact-info {
-            background-color: #f8f9fa;
-            padding: 20px;
-            border-radius: 5px;
-            margin: 20px 0;
-        }
-        ul, ol {
-            padding-left: 20px;
-        }
-        li {
-            margin-bottom: 8px;
-        }
-        .footer {
-            margin-top: 40px;
-            padding-top: 20px;
-            border-top: 1px solid #eee;
+
+        .header {
             text-align: center;
-            color: #666;
-            font-size: 14px;
+            margin-bottom: 3rem;
+            position: relative;
         }
-        @media (max-width: 600px) {
+
+        .app-icon {
+            width: 80px;
+            height: 80px;
+            background: linear-gradient(135deg, var(--primary-color) 0%, var(--secondary-color) 100%);
+            border-radius: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 1.5rem;
+            box-shadow: var(--shadow-lg);
+        }
+
+        .app-icon i {
+            font-size: 2.5rem;
+            color: white;
+        }
+
+        h1 {
+            font-size: 2.5rem;
+            font-weight: 700;
+            color: var(--dark-color);
+            margin-bottom: 0.5rem;
+            background: linear-gradient(135deg, var(--primary-color) 0%, var(--secondary-color) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .subtitle {
+            font-size: 1.1rem;
+            color: var(--text-secondary);
+            font-weight: 400;
+        }
+
+        .meta-info {
+            background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%);
+            padding: 1.5rem;
+            border-radius: 16px;
+            margin: 2rem 0;
+            border-left: 4px solid var(--primary-color);
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+        }
+
+        .meta-item {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-weight: 500;
+        }
+
+        .meta-item i {
+            color: var(--primary-color);
+            width: 20px;
+        }
+
+        h2 {
+            font-size: 1.75rem;
+            font-weight: 600;
+            color: var(--dark-color);
+            margin: 3rem 0 1.5rem;
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            position: relative;
+        }
+
+        h2::before {
+            content: '';
+            width: 4px;
+            height: 100%;
+            background: linear-gradient(135deg, var(--primary-color) 0%, var(--accent-color) 100%);
+            border-radius: 2px;
+        }
+
+        h2 i {
+            color: var(--primary-color);
+            font-size: 1.5rem;
+        }
+
+        h3 {
+            font-size: 1.25rem;
+            font-weight: 600;
+            color: var(--text-primary);
+            margin: 2rem 0 1rem;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        h3 i {
+            color: var(--accent-color);
+            font-size: 1rem;
+        }
+
+        p {
+            margin-bottom: 1.5rem;
+            color: var(--text-secondary);
+            text-align: justify;
+        }
+
+        ul, ol {
+            margin: 1.5rem 0;
+            padding-left: 0;
+        }
+
+        li {
+            list-style: none;
+            position: relative;
+            padding: 0.75rem 0 0.75rem 2.5rem;
+            margin-bottom: 0.5rem;
+            background: rgba(59, 130, 246, 0.03);
+            border-radius: 8px;
+            border-left: 3px solid transparent;
+            transition: all 0.3s ease;
+        }
+
+        li:hover {
+            background: rgba(59, 130, 246, 0.08);
+            border-left-color: var(--primary-color);
+            transform: translateX(4px);
+        }
+
+        li::before {
+            content: '▶';
+            position: absolute;
+            left: 1rem;
+            color: var(--primary-color);
+            font-size: 0.8rem;
+        }
+
+        .highlight {
+            background: linear-gradient(135deg, rgba(59, 130, 246, 0.1) 0%, rgba(6, 182, 212, 0.1) 100%);
+            padding: 2rem;
+            border-radius: 16px;
+            margin: 2rem 0;
+            border: 1px solid rgba(59, 130, 246, 0.2);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .highlight::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            bottom: 0;
+            width: 4px;
+            background: linear-gradient(135deg, var(--primary-color) 0%, var(--accent-color) 100%);
+        }
+
+        .important {
+            background: linear-gradient(135deg, rgba(245, 158, 11, 0.1) 0%, rgba(251, 191, 36, 0.1) 100%);
+            padding: 2rem;
+            border-radius: 16px;
+            margin: 2rem 0;
+            border: 1px solid rgba(245, 158, 11, 0.3);
+            position: relative;
+        }
+
+        .important::before {
+            content: '⚠️';
+            position: absolute;
+            top: 1rem;
+            right: 1rem;
+            font-size: 1.5rem;
+        }
+
+        .contact-info {
+            background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%);
+            padding: 2rem;
+            border-radius: 20px;
+            margin: 2rem 0;
+            border: 1px solid rgba(14, 165, 233, 0.2);
+            position: relative;
+        }
+
+        .contact-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 1.5rem;
+            margin-top: 1rem;
+        }
+
+        .contact-item {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            padding: 1rem;
+            background: white;
+            border-radius: 12px;
+            box-shadow: var(--shadow-sm);
+            transition: all 0.3s ease;
+        }
+
+        .contact-item:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-md);
+        }
+
+        .contact-icon {
+            width: 48px;
+            height: 48px;
+            background: linear-gradient(135deg, var(--primary-color) 0%, var(--accent-color) 100%);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 1.2rem;
+        }
+
+        .no-collect {
+            background: linear-gradient(135deg, rgba(16, 185, 129, 0.1) 0%, rgba(5, 150, 105, 0.1) 100%);
+            border: 1px solid rgba(16, 185, 129, 0.3);
+        }
+
+        .no-collect::before {
+            content: '✅';
+            position: absolute;
+            top: 1rem;
+            right: 1rem;
+            font-size: 1.5rem;
+        }
+
+        .section-icon {
+            font-size: 1.5rem;
+            margin-right: 0.5rem;
+        }
+
+        .table-container {
+            overflow-x: auto;
+            margin: 2rem 0;
+            border-radius: 12px;
+            box-shadow: var(--shadow-md);
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: white;
+        }
+
+        th, td {
+            padding: 1rem;
+            text-align: left;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        th {
+            background: linear-gradient(135deg, var(--primary-color) 0%, var(--secondary-color) 100%);
+            color: white;
+            font-weight: 600;
+        }
+
+        tr:hover {
+            background: rgba(59, 130, 246, 0.05);
+        }
+
+        .footer {
+            margin-top: 4rem;
+            padding: 2rem 0;
+            border-top: 2px solid var(--border-color);
+            text-align: center;
+            background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%);
+            border-radius: 16px;
+            position: relative;
+        }
+
+        .footer-content {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .footer-section h4 {
+            color: var(--dark-color);
+            margin-bottom: 0.5rem;
+            font-weight: 600;
+        }
+
+        .footer-section p {
+            color: var(--text-muted);
+            font-size: 0.9rem;
+            margin: 0;
+        }
+
+        .scroll-to-top {
+            position: fixed;
+            bottom: 2rem;
+            right: 2rem;
+            width: 50px;
+            height: 50px;
+            background: linear-gradient(135deg, var(--primary-color) 0%, var(--secondary-color) 100%);
+            border: none;
+            border-radius: 50%;
+            color: white;
+            font-size: 1.2rem;
+            cursor: pointer;
+            box-shadow: var(--shadow-lg);
+            opacity: 0;
+            transform: translateY(20px);
+            transition: all 0.3s ease;
+        }
+
+        .scroll-to-top.visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .scroll-to-top:hover {
+            transform: translateY(-3px);
+            box-shadow: var(--shadow-xl);
+        }
+
+        .toc {
+            background: linear-gradient(135deg, #f1f5f9 0%, #e2e8f0 100%);
+            padding: 2rem;
+            border-radius: 16px;
+            margin: 2rem 0;
+            border: 1px solid var(--border-color);
+        }
+
+        .toc h3 {
+            margin-top: 0;
+            color: var(--dark-color);
+        }
+
+        .toc-list {
+            columns: 2;
+            column-gap: 2rem;
+        }
+
+        .toc-list li {
+            break-inside: avoid;
+            margin-bottom: 0.5rem;
+            background: white;
+            border-radius: 8px;
+            padding: 0.5rem 1rem;
+        }
+
+        .toc-list a {
+            color: var(--primary-color);
+            text-decoration: none;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .toc-list a:hover {
+            color: var(--secondary-color);
+        }
+
+        @media (max-width: 768px) {
             .container {
-                padding: 20px;
+                padding: 1rem;
             }
-            body {
-                padding: 10px;
+
+            .privacy-card {
+                padding: 2rem;
+                border-radius: 16px;
             }
+
+            h1 {
+                font-size: 2rem;
+            }
+
+            h2 {
+                font-size: 1.5rem;
+            }
+
+            .meta-info {
+                grid-template-columns: 1fr;
+            }
+
+            .toc-list {
+                columns: 1;
+            }
+
+            .contact-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .privacy-card {
+                padding: 1.5rem;
+            }
+
+            h1 {
+                font-size: 1.75rem;
+            }
+
+            h2 {
+                font-size: 1.25rem;
+            }
+        }
+
+        /* Animações */
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .privacy-card {
+            animation: fadeInUp 0.8s ease-out;
+        }
+
+        /* Smooth scroll */
+        html {
+            scroll-behavior: smooth;
+        }
+
+        /* Loading states */
+        .loading {
+            opacity: 0.7;
+            pointer-events: none;
+        }
+
+        .toc-list a.active {
+            color: var(--secondary-color);
+            font-weight: 600;
+            background: linear-gradient(135deg, rgba(59, 130, 246, 0.1) 0%, rgba(30, 64, 175, 0.1) 100%);
+        }
+
+        /* Animations for contact items */
+        .contact-item {
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .contact-item:hover .contact-icon {
+            transform: scale(1.1) rotate(5deg);
+        }
+
+        /* Enhanced table styles */
+        tbody tr:nth-child(even) {
+            background: rgba(248, 250, 252, 0.5);
+        }
+
+        tbody tr:hover {
+            background: rgba(59, 130, 246, 0.08);
+            transform: scale(1.01);
+            transition: all 0.2s ease;
+        }
+
+        /* Enhanced meta info */
+        .meta-item {
+            transition: all 0.3s ease;
+            border-radius: 8px;
+            padding: 0.5rem;
+        }
+
+        .meta-item:hover {
+            background: rgba(59, 130, 246, 0.1);
+            transform: translateY(-2px);
+        }
+
+        /* App icon animation */
+        .app-icon {
+            transition: all 0.4s ease;
+        }
+
+        .app-icon:hover {
+            transform: translateY(-5px) rotate(5deg);
+            box-shadow: var(--shadow-xl);
+        }
+
+        /* Section headers with gradient underline */
+        h2::after {
+            content: '';
+            position: absolute;
+            bottom: -10px;
+            left: 0;
+            width: 60px;
+            height: 3px;
+            background: linear-gradient(90deg, var(--primary-color) 0%, var(--accent-color) 100%);
+            border-radius: 2px;
+        }
+
+        /* Enhanced footer */
+        .footer-section {
+            transition: all 0.3s ease;
+            padding: 0.5rem;
+            border-radius: 8px;
+        }
+
+        .footer-section:hover {
+            background: rgba(59, 130, 246, 0.05);
+            transform: translateY(-2px);
+        }
+
+        /* Loading animation */
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.7; }
+        }
+
+        .loading {
+            animation: pulse 2s infinite;
         }
     </style>
 </head>
 <body>
     <div class="container">
-        <h1>Política de Privacidade - ConnectACD</h1>
-        
-        <div class="important">
-            <strong>Data de Vigência:</strong> 4 de novembro de 2025<br>
-            <strong>Última Atualização:</strong> 4 de novembro de 2025
-        </div>
+        <div class="privacy-card">
+            <!-- Header -->
+            <div class="header">
+                <div class="app-icon">
+                    <i class="fas fa-terminal"></i>
+                </div>
+                <h1>Política de Privacidade</h1>
+                <p class="subtitle">ConnectACD - Cliente Telnet Moderno</p>
+            </div>
 
-        <h2>1. Introdução</h2>
-        <p>A IBYT Software ("nós", "nosso" ou "nossa") respeita sua privacidade e está comprometida em proteger seus dados pessoais. Esta Política de Privacidade explica como coletamos, usamos, armazenamos e protegemos suas informações quando você usa o aplicativo ConnectACD ("App", "Aplicativo").</p>
+            <!-- Meta Information -->
+            <div class="meta-info">
+                <div class="meta-item">
+                    <i class="fas fa-calendar-alt"></i>
+                    <span><strong>Vigência:</strong> 4 de novembro de 2025</span>
+                </div>
+                <div class="meta-item">
+                    <i class="fas fa-clock"></i>
+                    <span><strong>Atualização:</strong> 4 de novembro de 2025</span>
+                </div>
+                <div class="meta-item">
+                    <i class="fas fa-shield-alt"></i>
+                    <span><strong>Versão:</strong> 1.0</span>
+                </div>
+                <div class="meta-item">
+                    <i class="fas fa-check-circle"></i>
+                    <span><strong>Status:</strong> Ativa</span>
+                </div>
+            </div>
 
-        <h2>2. Informações que Coletamos</h2>
+            <!-- Table of Contents -->
+            <div class="toc">
+                <h3><i class="fas fa-list"></i> Índice</h3>
+                <div class="toc-list">
+                    <li><a href="#introducao"><i class="fas fa-info-circle"></i> Introdução</a></li>
+                    <li><a href="#informacoes-coletamos"><i class="fas fa-database"></i> Informações que Coletamos</a></li>
+                    <li><a href="#como-usamos"><i class="fas fa-cogs"></i> Como Usamos suas Informações</a></li>
+                    <li><a href="#armazenamento"><i class="fas fa-lock"></i> Armazenamento e Segurança</a></li>
+                    <li><a href="#compartilhamento"><i class="fas fa-share-alt"></i> Compartilhamento de Dados</a></li>
+                    <li><a href="#seus-direitos"><i class="fas fa-user-shield"></i> Seus Direitos</a></li>
+                    <li><a href="#retencao"><i class="fas fa-hourglass-half"></i> Retenção de Dados</a></li>
+                    <li><a href="#menores"><i class="fas fa-child"></i> Menores de Idade</a></li>
+                    <li><a href="#contato"><i class="fas fa-envelope"></i> Informações de Contato</a></li>
+                </div>
+            </div>
 
-        <h3>2.1 Informações Fornecidas pelo Usuário</h3>
-        <ul>
-            <li><strong>Dados de Conexão:</strong> Endereços IP, portas, nomes de host e credenciais de conexão Telnet</li>
-            <li><strong>Configurações Personalizadas:</strong> Preferências de interface, configurações de teclado e terminal</li>
-            <li><strong>Dados de Licença:</strong> Informações necessárias para ativação e validação de licença</li>
-        </ul>
+            <!-- Introduction -->
+            <h2 id="introducao"><i class="fas fa-info-circle section-icon"></i>1. Introdução</h2>
+            <p>A IBYT Software respeita sua privacidade e está comprometida em proteger seus dados pessoais. Esta Política de Privacidade explica como coletamos, usamos, armazenamos e protegemos suas informações quando você usa o aplicativo ConnectACD ("App", "Aplicativo").</p>
 
-        <h3>2.2 Informações Coletadas Automaticamente</h3>
-        <ul>
-            <li><strong>Dados de Uso:</strong> Frequência de uso, recursos utilizados e tempo de sessão</li>
-            <li><strong>Informações do Dispositivo:</strong> Modelo, versão do sistema operacional, identificadores únicos do dispositivo</li>
-            <li><strong>Dados de Performance:</strong> Logs de erro, relatórios de falhas e dados de diagnóstico</li>
-            <li><strong>Dados de Rede:</strong> Informações de conectividade necessárias para estabelecer conexões Telnet</li>
-        </ul>
+            <!-- Information We Collect -->
+            <h2 id="informacoes-coletamos"><i class="fas fa-database section-icon"></i>2. Informações que Coletamos</h2>
 
-        <div class="highlight">
-            <h3>2.3 Informações que NÃO Coletamos</h3>
+            <h3><i class="fas fa-user-edit"></i>2.1 Informações Fornecidas pelo Usuário</h3>
             <ul>
-                <li><strong>Dados de Terminal:</strong> NÃO coletamos, armazenamos ou transmitimos o conteúdo das suas sessões de terminal</li>
-                <li><strong>Comandos Executados:</strong> NÃO registramos ou monitoramos comandos digitados durante sessões Telnet</li>
-                <li><strong>Dados Sensíveis:</strong> NÃO coletamos senhas, chaves SSH ou outros dados sensíveis de autenticação</li>
+                <li><strong>Dados de Conexão:</strong> Endereços IP, portas, nomes de host e credenciais de conexão Telnet</li>
+                <li><strong>Configurações Personalizadas:</strong> Preferências de interface, configurações de teclado e terminal</li>
+                <li><strong>Dados de Licença:</strong> Informações necessárias para ativação e validação de licença</li>
             </ul>
-        </div>
 
-        <h2>3. Como Usamos suas Informações</h2>
+            <h3><i class="fas fa-chart-line"></i>2.2 Informações Coletadas Automaticamente</h3>
+            <ul>
+                <li><strong>Dados de Uso:</strong> Frequência de uso, recursos utilizados e tempo de sessão</li>
+                <li><strong>Informações do Dispositivo:</strong> Modelo, versão do sistema operacional, identificadores únicos do dispositivo</li>
+                <li><strong>Dados de Performance:</strong> Logs de erro, relatórios de falhas e dados de diagnóstico</li>
+                <li><strong>Dados de Rede:</strong> Informações de conectividade necessárias para estabelecer conexões Telnet</li>
+            </ul>
 
-        <h3>3.1 Finalidades do Processamento</h3>
-        <ul>
-            <li><strong>Funcionalidade do App:</strong> Estabelecer e manter conexões Telnet</li>
-            <li><strong>Personalização:</strong> Salvar configurações e preferências do usuário</li>
-            <li><strong>Suporte Técnico:</strong> Diagnosticar problemas e fornecer assistência</li>
-            <li><strong>Melhoria do Produto:</strong> Análise de uso para melhorar funcionalidades</li>
-            <li><strong>Segurança:</strong> Detectar e prevenir uso fraudulento ou malicioso</li>
-        </ul>
+            <div class="highlight no-collect">
+                <h3><i class="fas fa-shield-alt"></i>2.3 Informações que NÃO Coletamos</h3>
+                <ul>
+                    <li><strong>Dados de Terminal:</strong> NÃO coletamos, armazenamos ou transmitimos o conteúdo das suas sessões de terminal</li>
+                    <li><strong>Comandos Executados:</strong> NÃO registramos ou monitoramos comandos digitados durante sessões Telnet</li>
+                    <li><strong>Dados Sensíveis:</strong> NÃO coletamos senhas, chaves SSH ou outros dados sensíveis de autenticação</li>
+                </ul>
+            </div>
 
-        <h3>3.2 Base Legal para Processamento</h3>
-        <ul>
-            <li><strong>Execução de Contrato:</strong> Necessário para fornecer os serviços solicitados</li>
-            <li><strong>Interesse Legítimo:</strong> Melhoria do produto e suporte técnico</li>
-            <li><strong>Consentimento:</strong> Para funcionalidades opcionais e comunicações de marketing</li>
-        </ul>
+            <!-- How We Use Information -->
+            <h2 id="como-usamos"><i class="fas fa-cogs section-icon"></i>3. Como Usamos suas Informações</h2>
 
-        <h2>4. Armazenamento e Segurança de Dados</h2>
+            <h3><i class="fas fa-tools"></i>3.1 Finalidades do Processamento</h3>
+            <ul>
+                <li><strong>Funcionalidade do App:</strong> Estabelecer e manter conexões Telnet</li>
+                <li><strong>Personalização:</strong> Salvar configurações e preferências do usuário</li>
+                <li><strong>Suporte Técnico:</strong> Diagnosticar problemas e fornecer assistência</li>
+                <li><strong>Melhoria do Produto:</strong> Análise de uso para melhorar funcionalidades</li>
+                <li><strong>Segurança:</strong> Detectar e prevenir uso fraudulento ou malicioso</li>
+            </ul>
 
-        <h3>4.1 Armazenamento Local</h3>
-        <ul>
-            <li><strong>Banco de Dados SQLite:</strong> Todas as configurações são armazenadas localmente no dispositivo</li>
-            <li><strong>Criptografia:</strong> Dados sensíveis são criptografados usando algoritmos AES-256</li>
-            <li><strong>Isolamento:</strong> Dados do app são isolados de outros aplicativos no dispositivo</li>
-        </ul>
+            <h3><i class="fas fa-balance-scale"></i>3.2 Base Legal para Processamento</h3>
+            <ul>
+                <li><strong>Execução de Contrato:</strong> Necessário para fornecer os serviços solicitados</li>
+                <li><strong>Interesse Legítimo:</strong> Melhoria do produto e suporte técnico</li>
+                <li><strong>Consentimento:</strong> Para funcionalidades opcionais e comunicações de marketing</li>
+            </ul>
 
-        <h3>4.2 Transmissão de Dados</h3>
-        <ul>
-            <li><strong>Conexões Telnet:</strong> Dados transmitidos diretamente entre seu dispositivo e o servidor de destino</li>
-            <li><strong>Não Interceptação:</strong> Não interceptamos ou armazenamos dados transmitidos via Telnet</li>
-            <li><strong>Protocolo Seguro:</strong> Suporte a conexões criptografadas quando disponível</li>
-        </ul>
+            <!-- Storage and Security -->
+            <h2 id="armazenamento"><i class="fas fa-lock section-icon"></i>4. Armazenamento e Segurança de Dados</h2>
 
-        <h2>5. Compartilhamento de Dados</h2>
+            <h3><i class="fas fa-hdd"></i>4.1 Armazenamento Local</h3>
+            <ul>
+                <li><strong>Banco de Dados SQLite:</strong> Todas as configurações são armazenadas localmente no dispositivo</li>
+                <li><strong>Criptografia:</strong> Dados sensíveis são criptografados usando algoritmos AES-256</li>
+                <li><strong>Isolamento:</strong> Dados do app são isolados de outros aplicativos no dispositivo</li>
+            </ul>
 
-        <div class="highlight">
-            <h3>5.1 Não Compartilhamos Dados Pessoais</h3>
-            <p>Não vendemos, alugamos ou compartilhamos suas informações pessoais com terceiros, exceto nas seguintes circunstâncias:</p>
-        </div>
+            <h3><i class="fas fa-exchange-alt"></i>4.2 Transmissão de Dados</h3>
+            <ul>
+                <li><strong>Conexões Telnet:</strong> Dados transmitidos diretamente entre seu dispositivo e o servidor de destino</li>
+                <li><strong>Não Interceptação:</strong> Não interceptamos ou armazenamos dados transmitidos via Telnet</li>
+                <li><strong>Protocolo Seguro:</strong> Suporte a conexões criptografadas quando disponível</li>
+            </ul>
 
-        <h3>5.2 Exceções Legais</h3>
-        <ul>
-            <li><strong>Obrigação Legal:</strong> Quando exigido por lei ou ordem judicial</li>
-            <li><strong>Proteção de Direitos:</strong> Para proteger nossos direitos legais ou de terceiros</li>
-            <li><strong>Segurança Pública:</strong> Para prevenir danos à segurança pública</li>
-        </ul>
+            <h3><i class="fas fa-shield-virus"></i>4.3 Medidas de Segurança</h3>
+            <ul>
+                <li><strong>Autenticação:</strong> Proteção por PIN ou biometria (quando habilitado)</li>
+                <li><strong>Timeout de Sessão:</strong> Desconexão automática após inatividade</li>
+                <li><strong>Atualizações de Segurança:</strong> Patches regulares para vulnerabilidades conhecidas</li>
+            </ul>
+
+            <!-- Data Sharing -->
+            <h2 id="compartilhamento"><i class="fas fa-share-alt section-icon"></i>5. Compartilhamento de Dados</h2>
+
+            <div class="highlight">
+                <h3><i class="fas fa-hand-paper"></i>5.1 Não Compartilhamos Dados Pessoais</h3>
+                <p>Não vendemos, alugamos ou compartilhamos suas informações pessoais com terceiros, exceto nas seguintes circunstâncias:</p>
+            </div>
+
+            <h3><i class="fas fa-gavel"></i>5.2 Exceções Legais</h3>
+            <ul>
+                <li><strong>Obrigação Legal:</strong> Quando exigido por lei ou ordem judicial</li>
+                <li><strong>Proteção de Direitos:</strong> Para proteger nossos direitos legais ou de terceiros</li>
+                <li><strong>Segurança Pública:</strong> Para prevenir danos à segurança pública</li>
+            </ul>
+
+            <h3><i class="fas fa-handshake"></i>5.3 Prestadores de Serviço</h3>
+            <ul>
+                <li><strong>Infraestrutura:</strong> Provedores de hospedagem para serviços de licenciamento</li>
+                <li><strong>Analytics:</strong> Serviços de análise para melhorar o produto (dados anonimizados)</li>
+                <li><strong>Todas as relações são regidas por acordos de confidencialidade</strong></li>
+            </ul>
 
         <h2>6. Seus Direitos e Controles</h2>
 
@@ -175,83 +740,366 @@
             <li><strong>Oposição:</strong> Opor-se ao processamento de dados para finalidades específicas</li>
         </ul>
 
-        <h3>6.2 Como Exercer seus Direitos</h3>
-        <div class="contact-info">
-            <strong>Email:</strong> privacy@ibyt.com.br<br>
-            <strong>Telefone:</strong> (11) 99999-9999<br>
-            <strong>Tempo de Resposta:</strong> Até 30 dias úteis
-        </div>
+            <!-- User Rights -->
+            <h2 id="seus-direitos"><i class="fas fa-user-shield section-icon"></i>6. Seus Direitos e Controles</h2>
 
-        <h2>7. Retenção de Dados</h2>
-
-        <h3>7.1 Período de Retenção</h3>
-        <ul>
-            <li><strong>Dados de Configuração:</strong> Mantidos até exclusão pelo usuário</li>
-            <li><strong>Logs de Erro:</strong> Mantidos por 90 dias para diagnóstico</li>
-            <li><strong>Dados de Licença:</strong> Mantidos durante vigência da licença + 5 anos</li>
-        </ul>
-
-        <h2>8. Menores de Idade</h2>
-        
-        <div class="important">
-            <h3>8.1 Restrição de Idade</h3>
+            <h3><i class="fas fa-user-check"></i>6.1 Direitos do Usuário (LGPD/GDPR)</h3>
             <ul>
-                <li><strong>Idade Mínima:</strong> O aplicativo é destinado a usuários com 13 anos ou mais</li>
-                <li><strong>Verificação:</strong> Não coletamos intencionalmente dados de menores de 13 anos</li>
-                <li><strong>Exclusão:</strong> Se tomarmos conhecimento de coleta inadvertida, excluiremos os dados imediatamente</li>
+                <li><strong>Acesso:</strong> Solicitar acesso aos seus dados pessoais</li>
+                <li><strong>Retificação:</strong> Corrigir informações incorretas ou incompletas</li>
+                <li><strong>Exclusão:</strong> Solicitar a exclusão de seus dados ("direito ao esquecimento")</li>
+                <li><strong>Portabilidade:</strong> Receber seus dados em formato estruturado</li>
+                <li><strong>Oposição:</strong> Opor-se ao processamento de dados para finalidades específicas</li>
             </ul>
-        </div>
 
-        <h2>9. Conformidade Legal</h2>
+            <h3><i class="fas fa-sliders-h"></i>6.2 Controles no Aplicativo</h3>
+            <ul>
+                <li><strong>Configurações de Privacidade:</strong> Gerencie permissões e configurações</li>
+                <li><strong>Exclusão de Dados:</strong> Remova conexões e configurações localmente</li>
+                <li><strong>Opt-out:</strong> Desative coleta de dados de analytics (quando aplicável)</li>
+            </ul>
 
-        <h3>9.1 Leis Aplicáveis</h3>
-        <ul>
-            <li><strong>LGPD:</strong> Lei Geral de Proteção de Dados (Brasil)</li>
-            <li><strong>GDPR:</strong> Regulamento Geral sobre Proteção de Dados (União Europeia)</li>
-            <li><strong>CCPA:</strong> California Consumer Privacy Act (Califórnia, EUA)</li>
-            <li><strong>Outras:</strong> Legislações locais aplicáveis</li>
-        </ul>
+            <h3><i class="fas fa-headset"></i>6.3 Como Exercer seus Direitos</h3>
+            <div class="contact-info">
+                <div class="contact-grid">
+                    <div class="contact-item">
+                        <div class="contact-icon">
+                            <i class="fas fa-envelope"></i>
+                        </div>
+                        <div>
+                            <strong>Email</strong><br>
+                            privacy@ibyt.com.br
+                        </div>
+                    </div>
+                    <div class="contact-item">
+                        <div class="contact-icon">
+                            <i class="fas fa-phone"></i>
+                        </div>
+                        <div>
+                            <strong>Telefone</strong><br>
+                            (11) 99999-9999
+                        </div>
+                    </div>
+                    <div class="contact-item">
+                        <div class="contact-icon">
+                            <i class="fas fa-clock"></i>
+                        </div>
+                        <div>
+                            <strong>Tempo de Resposta</strong><br>
+                            Até 30 dias úteis
+                        </div>
+                    </div>
+                </div>
+            </div>
 
-        <h2>10. Informações de Contato</h2>
+            <!-- Data Retention -->
+            <h2 id="retencao"><i class="fas fa-hourglass-half section-icon"></i>7. Retenção de Dados</h2>
 
-        <div class="contact-info">
-            <h3>10.1 Controlador de Dados</h3>
-            <strong>IBYT Software Ltda.</strong><br>
-            <strong>Email:</strong> privacy@ibyt.com.br<br>
-            <strong>Telefone:</strong> (11) 99999-9999<br>
-            <strong>Website:</strong> https://www.ibyt.com.br
-        </div>
+            <h3><i class="fas fa-calendar-check"></i>7.1 Período de Retenção</h3>
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Tipo de Dado</th>
+                            <th>Período de Retenção</th>
+                            <th>Finalidade</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>Dados de Configuração</td>
+                            <td>Até exclusão pelo usuário</td>
+                            <td>Funcionalidade do app</td>
+                        </tr>
+                        <tr>
+                            <td>Logs de Erro</td>
+                            <td>90 dias</td>
+                            <td>Diagnóstico e suporte</td>
+                        </tr>
+                        <tr>
+                            <td>Dados de Licença</td>
+                            <td>Vigência + 5 anos</td>
+                            <td>Conformidade legal</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
 
-        <div class="contact-info">
-            <h3>10.2 Encarregado de Proteção de Dados (DPO)</h3>
-            <strong>Email:</strong> dpo@ibyt.com.br<br>
-            <strong>Telefone:</strong> (11) 99999-9999
-        </div>
+            <h3><i class="fas fa-trash-alt"></i>7.2 Exclusão Automática</h3>
+            <ul>
+                <li><strong>Cache Temporário:</strong> Limpo automaticamente após 24 horas</li>
+                <li><strong>Sessões Inativas:</strong> Dados de sessão removidos após 30 dias de inatividade</li>
+                <li><strong>Logs Antigos:</strong> Rotação automática de logs de sistema</li>
+            </ul>
 
-        <h2>11. Autoridades de Controle</h2>
+            <!-- Minors -->
+            <h2 id="menores"><i class="fas fa-child section-icon"></i>8. Menores de Idade</h2>
+            
+            <div class="important">
+                <h3><i class="fas fa-exclamation-triangle"></i>8.1 Restrição de Idade</h3>
+                <ul>
+                    <li><strong>Idade Mínima:</strong> O aplicativo é destinado a usuários com 13 anos ou mais</li>
+                    <li><strong>Verificação:</strong> Não coletamos intencionalmente dados de menores de 13 anos</li>
+                    <li><strong>Exclusão:</strong> Se tomarmos conhecimento de coleta inadvertida, excluiremos os dados imediatamente</li>
+                </ul>
+            </div>
 
-        <h3>11.1 Brasil - ANPD</h3>
-        <ul>
-            <li><strong>Nome:</strong> Autoridade Nacional de Proteção de Dados</li>
-            <li><strong>Website:</strong> <a href="https://www.gov.br/anpd" target="_blank">https://www.gov.br/anpd</a></li>
-            <li><strong>Email:</strong> atendimento@anpd.gov.br</li>
-        </ul>
+            <!-- International Transfers -->
+            <h2><i class="fas fa-globe section-icon"></i>9. Transferências Internacionais</h2>
 
-        <h2>12. Mudanças nesta Política</h2>
+            <h3><i class="fas fa-map-marker-alt"></i>9.1 Localização dos Dados</h3>
+            <ul>
+                <li><strong>Armazenamento Primário:</strong> Dados pessoais armazenados localmente no dispositivo</li>
+                <li><strong>Serviços de Apoio:</strong> Alguns serviços podem estar hospedados em outros países</li>
+                <li><strong>Salvaguardas:</strong> Utilizamos cláusulas contratuais padrão e outras salvaguardas adequadas</li>
+            </ul>
 
-        <h3>12.1 Notificação de Alterações</h3>
-        <ul>
-            <li><strong>Notificação no App:</strong> Alterações significativas serão notificadas no aplicativo</li>
-            <li><strong>Email:</strong> Notificação por email quando possível</li>
-            <li><strong>Prazo:</strong> 30 dias de antecedência para alterações materiais</li>
-        </ul>
+            <!-- Legal Compliance -->
+            <h2><i class="fas fa-balance-scale section-icon"></i>10. Conformidade Legal</h2>
 
-        <div class="footer">
-            <p><strong>Última atualização:</strong> 4 de novembro de 2025 | <strong>Versão:</strong> 1.0</p>
-            <p>Para questões sobre esta Política de Privacidade, entre em contato conosco através dos canais indicados na seção 10.</p>
-            <hr>
-            <p><em>Esta política foi elaborada em conformidade com as melhores práticas de proteção de dados e regulamentações aplicáveis.</em></p>
+            <h3><i class="fas fa-book"></i>10.1 Leis Aplicáveis</h3>
+            <div class="contact-grid">
+                <div class="contact-item">
+                    <div class="contact-icon">
+                        <i class="fas fa-flag"></i>
+                    </div>
+                    <div>
+                        <strong>LGPD</strong><br>
+                        Lei Geral de Proteção de Dados (Brasil)
+                    </div>
+                </div>
+                <div class="contact-item">
+                    <div class="contact-icon">
+                        <i class="fas fa-flag"></i>
+                    </div>
+                    <div>
+                        <strong>GDPR</strong><br>
+                        Regulamento Geral sobre Proteção de Dados (UE)
+                    </div>
+                </div>
+                <div class="contact-item">
+                    <div class="contact-icon">
+                        <i class="fas fa-flag"></i>
+                    </div>
+                    <div>
+                        <strong>CCPA</strong><br>
+                        California Consumer Privacy Act (EUA)
+                    </div>
+                </div>
+            </div>
+
+            <!-- Contact Information -->
+            <h2 id="contato"><i class="fas fa-envelope section-icon"></i>11. Informações de Contato</h2>
+
+            <h3><i class="fas fa-building"></i>11.1 Controlador de Dados</h3>
+            <div class="contact-info">
+                <div class="contact-grid">
+                    <div class="contact-item">
+                        <div class="contact-icon">
+                            <i class="fas fa-building"></i>
+                        </div>
+                        <div>
+                            <strong>IBYT Software Ltda.</strong><br>
+                            Empresa responsável pelo tratamento
+                        </div>
+                    </div>
+                    <div class="contact-item">
+                        <div class="contact-icon">
+                            <i class="fas fa-envelope"></i>
+                        </div>
+                        <div>
+                            <strong>Email</strong><br>
+                            privacy@ibyt.com.br
+                        </div>
+                    </div>
+                    <div class="contact-item">
+                        <div class="contact-icon">
+                            <i class="fas fa-phone"></i>
+                        </div>
+                        <div>
+                            <strong>Telefone</strong><br>
+                            (11) 99999-9999
+                        </div>
+                    </div>
+                    <div class="contact-item">
+                        <div class="contact-icon">
+                            <i class="fas fa-globe"></i>
+                        </div>
+                        <div>
+                            <strong>Website</strong><br>
+                            www.ibyt.com.br
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <h3><i class="fas fa-user-shield"></i>11.2 Encarregado de Proteção de Dados (DPO)</h3>
+            <div class="contact-info">
+                <div class="contact-grid">
+                    <div class="contact-item">
+                        <div class="contact-icon">
+                            <i class="fas fa-envelope"></i>
+                        </div>
+                        <div>
+                            <strong>Email DPO</strong><br>
+                            dpo@ibyt.com.br
+                        </div>
+                    </div>
+                    <div class="contact-item">
+                        <div class="contact-icon">
+                            <i class="fas fa-phone"></i>
+                        </div>
+                        <div>
+                            <strong>Telefone DPO</strong><br>
+                            (11) 99999-9999
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Control Authorities -->
+            <h2><i class="fas fa-landmark section-icon"></i>12. Autoridades de Controle</h2>
+
+            <h3><i class="fas fa-flag"></i>12.1 Brasil - ANPD</h3>
+            <div class="contact-info">
+                <div class="contact-grid">
+                    <div class="contact-item">
+                        <div class="contact-icon">
+                            <i class="fas fa-landmark"></i>
+                        </div>
+                        <div>
+                            <strong>ANPD</strong><br>
+                            Autoridade Nacional de Proteção de Dados
+                        </div>
+                    </div>
+                    <div class="contact-item">
+                        <div class="contact-icon">
+                            <i class="fas fa-globe"></i>
+                        </div>
+                        <div>
+                            <strong>Website</strong><br>
+                            <a href="https://www.gov.br/anpd" target="_blank">gov.br/anpd</a>
+                        </div>
+                    </div>
+                    <div class="contact-item">
+                        <div class="contact-icon">
+                            <i class="fas fa-envelope"></i>
+                        </div>
+                        <div>
+                            <strong>Email</strong><br>
+                            atendimento@anpd.gov.br
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Policy Changes -->
+            <h2><i class="fas fa-edit section-icon"></i>13. Mudanças nesta Política</h2>
+
+            <h3><i class="fas fa-bell"></i>13.1 Notificação de Alterações</h3>
+            <ul>
+                <li><strong>Notificação no App:</strong> Alterações significativas serão notificadas no aplicativo</li>
+                <li><strong>Email:</strong> Notificação por email quando possível</li>
+                <li><strong>Prazo:</strong> 30 dias de antecedência para alterações materiais</li>
+            </ul>
+
+            <h3><i class="fas fa-history"></i>13.2 Histórico de Versões</h3>
+            <ul>
+                <li><strong>Versionamento:</strong> Mantemos histórico de versões anteriores</li>
+                <li><strong>Acesso:</strong> Versões anteriores disponíveis mediante solicitação</li>
+            </ul>
+
+            <!-- Footer -->
+            <div class="footer">
+                <div class="footer-content">
+                    <div class="footer-section">
+                        <h4><i class="fas fa-calendar-alt"></i> Última Atualização</h4>
+                        <p>4 de novembro de 2025</p>
+                    </div>
+                    <div class="footer-section">
+                        <h4><i class="fas fa-code-branch"></i> Versão</h4>
+                        <p>1.0</p>
+                    </div>
+                    <div class="footer-section">
+                        <h4><i class="fas fa-shield-alt"></i> Status</h4>
+                        <p>Política Ativa</p>
+                    </div>
+                    <div class="footer-section">
+                        <h4><i class="fas fa-check-circle"></i> Conformidade</h4>
+                        <p>LGPD | GDPR | CCPA</p>
+                    </div>
+                </div>
+                <hr style="margin: 1.5rem 0; border: none; height: 1px; background: var(--border-color);">
+                <p><strong>Para questões sobre esta Política de Privacidade, entre em contato conosco através dos canais indicados na seção 11.</strong></p>
+                <p style="margin-top: 1rem;"><em>Esta política foi elaborada em conformidade com as melhores práticas de proteção de dados e regulamentações aplicáveis. É recomendada revisão jurídica antes da implementação.</em></p>
+            </div>
         </div>
     </div>
+
+    <!-- Scroll to Top Button -->
+    <button class="scroll-to-top" id="scrollToTop">
+        <i class="fas fa-arrow-up"></i>
+    </button>
+
+    <script>
+        // Smooth scrolling for TOC links
+        document.querySelectorAll('.toc-list a[href^="#"]').forEach(anchor => {
+            anchor.addEventListener('click', function (e) {
+                e.preventDefault();
+                const target = document.querySelector(this.getAttribute('href'));
+                if (target) {
+                    target.scrollIntoView({
+                        behavior: 'smooth',
+                        block: 'start'
+                    });
+                }
+            });
+        });
+
+        // Scroll to top functionality
+        const scrollToTopBtn = document.getElementById('scrollToTop');
+        
+        window.addEventListener('scroll', () => {
+            if (window.pageYOffset > 300) {
+                scrollToTopBtn.classList.add('visible');
+            } else {
+                scrollToTopBtn.classList.remove('visible');
+            }
+        });
+
+        scrollToTopBtn.addEventListener('click', () => {
+            window.scrollTo({
+                top: 0,
+                behavior: 'smooth'
+            });
+        });
+
+        // Add loading animation on page load
+        window.addEventListener('load', () => {
+            document.querySelector('.privacy-card').style.opacity = '1';
+        });
+
+        // Highlight current section in TOC
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    const id = entry.target.getAttribute('id');
+                    if (id) {
+                        document.querySelectorAll('.toc-list a').forEach(link => {
+                            link.classList.remove('active');
+                        });
+                        const activeLink = document.querySelector(`.toc-list a[href="#${id}"]`);
+                        if (activeLink) {
+                            activeLink.classList.add('active');
+                        }
+                    }
+                }
+            });
+        }, { threshold: 0.5 });
+
+        document.querySelectorAll('h2[id]').forEach(heading => {
+            observer.observe(heading);
+        });
+    </script>
 </body>
 </html>
