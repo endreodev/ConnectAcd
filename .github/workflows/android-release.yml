@@ -1,0 +1,93 @@
+name: Android Release Build
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      build_type:
+        description: 'Tipo de build (apk ou aab)'
+        required: true
+        default: 'both'
+        type: choice
+        options:
+        - both
+        - apk
+        - aab
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    
+    steps:
+    - name: Checkout código
+      uses: actions/checkout@v4
+
+    - name: Setup Java JDK
+      uses: actions/setup-java@v4
+      with:
+        distribution: 'zulu'
+        java-version: '17'
+
+    - name: Setup Flutter
+      uses: subosito/flutter-action@v2
+      with:
+        flutter-version: '3.24.0'
+        channel: 'stable'
+
+    - name: Obter dependências Flutter
+      run: flutter pub get
+
+    - name: Executar testes
+      run: flutter test
+
+    - name: Decodificar Keystore
+      run: |
+        echo "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" | base64 --decode > android/app/connectacd-release.jks
+
+    - name: Criar key.properties
+      run: |
+        echo "storePassword=${{ secrets.ANDROID_KEYSTORE_PASSWORD }}" > android/key.properties
+        echo "keyPassword=${{ secrets.ANDROID_KEY_PASSWORD }}" >> android/key.properties
+        echo "keyAlias=${{ secrets.ANDROID_KEY_ALIAS }}" >> android/key.properties
+        echo "storeFile=connectacd-release.jks" >> android/key.properties
+
+    - name: Build APK de Produção
+      if: ${{ github.event.inputs.build_type == 'apk' || github.event.inputs.build_type == 'both' || github.event_name == 'push' }}
+      run: flutter build apk --release
+
+    - name: Build AAB de Produção
+      if: ${{ github.event.inputs.build_type == 'aab' || github.event.inputs.build_type == 'both' || github.event_name == 'push' }}
+      run: flutter build appbundle --release
+
+    - name: Upload APK Artifact
+      if: ${{ github.event.inputs.build_type == 'apk' || github.event.inputs.build_type == 'both' || github.event_name == 'push' }}
+      uses: actions/upload-artifact@v4
+      with:
+        name: connectacd-release-apk
+        path: build/app/outputs/flutter-apk/app-release.apk
+
+    - name: Upload AAB Artifact
+      if: ${{ github.event.inputs.build_type == 'aab' || github.event.inputs.build_type == 'both' || github.event_name == 'push' }}
+      uses: actions/upload-artifact@v4
+      with:
+        name: connectacd-release-aab
+        path: build/app/outputs/bundle/release/app-release.aab
+
+    - name: Criar Release GitHub
+      if: startsWith(github.ref, 'refs/tags/')
+      uses: ncipollo/release-action@v1
+      with:
+        artifacts: |
+          build/app/outputs/flutter-apk/app-release.apk
+          build/app/outputs/bundle/release/app-release.aab
+        token: ${{ secrets.GITHUB_TOKEN }}
+        draft: false
+        prerelease: false
+
+    - name: Limpar Keystore
+      if: always()
+      run: |
+        rm -f android/app/connectacd-release.jks
+        rm -f android/key.properties
