@@ -8,7 +8,7 @@ import 'screens/splash_screen.dart';
 import 'services/connection_manager.dart';
 import 'services/license_service.dart';
 
-void main() {
+void main() async {
   // Garantir que os bindings do Flutter estejam inicializados
   WidgetsFlutterBinding.ensureInitialized();
 
@@ -33,23 +33,27 @@ void main() {
     return ErrorWidget(details.exception);
   };
 
-  // Configurar orientações permitidas de forma assíncrona para não bloquear
-  SystemChrome.setPreferredOrientations([
-        DeviceOrientation.portraitUp,
-        DeviceOrientation.portraitDown,
-        DeviceOrientation.landscapeLeft,
-        DeviceOrientation.landscapeRight,
-      ])
-      .then((_) {
-        // Log do status da licença após configurações básicas
-        if (kDebugMode) {
-          LicenseService.logLicenseStatus();
-        }
-      })
-      .catchError((error) {
-        // Capturar erros de configuração de orientação
-        debugPrint('⚠️ Erro ao configurar orientações: $error');
-      });
+  // Configurar orientações permitidas
+  try {
+    await SystemChrome.setPreferredOrientations([
+      DeviceOrientation.portraitUp,
+      DeviceOrientation.portraitDown,
+      DeviceOrientation.landscapeLeft,
+      DeviceOrientation.landscapeRight,
+    ]);
+    
+    // Log do status da licença após configurações básicas
+    if (kDebugMode) {
+      try {
+        LicenseService.logLicenseStatus();
+      } catch (e) {
+        debugPrint('⚠️ Erro ao verificar licença: $e');
+      }
+    }
+  } catch (error) {
+    // Capturar erros de configuração de orientação
+    debugPrint('⚠️ Erro ao configurar orientações: $error');
+  }
 
   // Executar app dentro de uma zona protegida
   runZonedGuarded(() => runApp(const ConnectAcdApp()), (error, stackTrace) {
