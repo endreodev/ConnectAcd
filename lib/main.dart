@@ -41,7 +41,7 @@ void main() async {
       DeviceOrientation.landscapeLeft,
       DeviceOrientation.landscapeRight,
     ]);
-    
+
     // Log do status da licença após configurações básicas
     if (kDebugMode) {
       try {
