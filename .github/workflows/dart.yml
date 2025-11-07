@@ -35,11 +35,11 @@ jobs:
         run: |
           if [ "$ANDROID_KEYSTORE_BASE64" != "" ]; then
             echo "🔑 Configuring PRODUCTION keystore for release signing"
-            echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > android/upload-keystore.jks
+            echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > android/app/upload-keystore.jks
             echo "storePassword=$ANDROID_KEYSTORE_PASSWORD" > android/key.properties
             echo "keyPassword=$ANDROID_KEY_PASSWORD" >> android/key.properties
             echo "keyAlias=$ANDROID_KEY_ALIAS" >> android/key.properties
-            echo "storeFile=upload-keystore.jks" >> android/key.properties
+            echo "storeFile=app/upload-keystore.jks" >> android/key.properties
             echo "✅ Production keystore configured successfully"
           else
             echo "⚠️  PRODUCTION keystore NOT configured!"

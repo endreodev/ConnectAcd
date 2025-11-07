@@ -60,22 +60,24 @@ android {
 
     // Configuração de signing
     signingConfigs {
-        create("release") {
-            // Tentar obter propriedades do arquivo key.properties ou variáveis de ambiente
-            val keyAlias = keystoreProperties["keyAlias"] as String? ?: System.getenv("KEY_ALIAS")
-            val keyPassword = keystoreProperties["keyPassword"] as String? ?: System.getenv("KEY_PASSWORD")
-            val storePassword = keystoreProperties["storePassword"] as String? ?: System.getenv("STORE_PASSWORD")
-            val storeFilePath = keystoreProperties["storeFile"] as String? ?: System.getenv("KEYSTORE_FILE")
-            
-            if (keyAlias != null && keyPassword != null && storePassword != null && storeFilePath != null) {
+        // Tentar obter propriedades do arquivo key.properties ou variáveis de ambiente
+        val keyAlias = keystoreProperties["keyAlias"] as String? ?: System.getenv("KEY_ALIAS")
+        val keyPassword = keystoreProperties["keyPassword"] as String? ?: System.getenv("KEY_PASSWORD")
+        val storePassword = keystoreProperties["storePassword"] as String? ?: System.getenv("STORE_PASSWORD")
+        val storeFilePath = keystoreProperties["storeFile"] as String? ?: System.getenv("KEYSTORE_FILE")
+        
+        // Só criar signingConfig release se todos os parâmetros estiverem disponíveis
+        if (keyAlias != null && keyPassword != null && storePassword != null && storeFilePath != null) {
+            create("release") {
                 this.keyAlias = keyAlias
                 this.keyPassword = keyPassword
                 this.storePassword = storePassword
                 this.storeFile = file(storeFilePath)
-            } else {
-                // Se não houver configuração, usar valores padrão (será usado debug signing)
-                println("⚠️ Release signing não configurado - usando configuração padrão")
             }
+            println("✅ Release signing config criado com keystore: $storeFilePath")
+        } else {
+            println("⚠️ Release signing não configurado - release build usará debug signing")
+            println("⚠️ Parâmetros faltando: keyAlias=${keyAlias != null}, keyPassword=${keyPassword != null}, storePassword=${storePassword != null}, storeFile=${storeFilePath != null}")
         }
     }
 
@@ -105,7 +107,12 @@ android {
             
             if (hasKeystore) {
                 println("✅ Production keystore configured, using RELEASE SIGNING")
-                signingConfig = signingConfigs.getByName("release")
+                try {
+                    signingConfig = signingConfigs.getByName("release")
+                } catch (e: Exception) {
+                    println("⚠️  Erro ao obter signingConfig release: ${e.message}, usando debug")
+                    signingConfig = signingConfigs.getByName("debug")
+                }
             } else {
                 println("⚠️  Production keystore NOT configured, using DEBUG SIGNING")
                 println("⚠️  This build will be REJECTED by Google Play Store!")
