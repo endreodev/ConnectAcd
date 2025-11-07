@@ -77,7 +77,13 @@ class MainActivity : FlutterActivity() {
         filter.addAction("com.symbol.datawedge.api.NOTIFICATION_ACTION")
         filter.addAction("com.symbol.datawedge.api.RESULT_ACTION")
         filter.addCategory("android.intent.category.DEFAULT")
-        registerReceiver(datawedgeReceiver, filter)
+        
+        // Android 14+ (API 34+) requires explicit RECEIVER_EXPORTED or RECEIVER_NOT_EXPORTED flag
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
+            registerReceiver(datawedgeReceiver, filter, Context.RECEIVER_NOT_EXPORTED)
+        } else {
+            registerReceiver(datawedgeReceiver, filter)
+        }
         Log.d("DataWedge", "Broadcast receiver registered for multiple actions")
     }
 

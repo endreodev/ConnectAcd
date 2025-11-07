@@ -36,7 +36,7 @@ if (keystorePropertiesFile.exists()) {
 }
 
 android {
-    namespace = "com.ibyt.connectacd"
+    namespace = "com.ibyt.connect_acd"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = "27.0.12077973"
 
@@ -60,18 +60,21 @@ android {
 
     // Configuração de signing
     signingConfigs {
-        // Só criar release signing config se houver keystore configurado
-        val keyAlias = keystoreProperties["keyAlias"] as String? ?: System.getenv("KEY_ALIAS")
-        val keyPassword = keystoreProperties["keyPassword"] as String? ?: System.getenv("KEY_PASSWORD")
-        val storePassword = keystoreProperties["storePassword"] as String? ?: System.getenv("STORE_PASSWORD")
-        val storeFilePath = keystoreProperties["storeFile"] as String? ?: System.getenv("KEYSTORE_FILE")
-        
-        if (keyAlias != null && keyPassword != null && storePassword != null && storeFilePath != null) {
-            create("release") {
+        create("release") {
+            // Tentar obter propriedades do arquivo key.properties ou variáveis de ambiente
+            val keyAlias = keystoreProperties["keyAlias"] as String? ?: System.getenv("KEY_ALIAS")
+            val keyPassword = keystoreProperties["keyPassword"] as String? ?: System.getenv("KEY_PASSWORD")
+            val storePassword = keystoreProperties["storePassword"] as String? ?: System.getenv("STORE_PASSWORD")
+            val storeFilePath = keystoreProperties["storeFile"] as String? ?: System.getenv("KEYSTORE_FILE")
+            
+            if (keyAlias != null && keyPassword != null && storePassword != null && storeFilePath != null) {
                 this.keyAlias = keyAlias
                 this.keyPassword = keyPassword
                 this.storePassword = storePassword
-                this.storeFile = file("../../android/$storeFilePath")
+                this.storeFile = file(storeFilePath)
+            } else {
+                // Se não houver configuração, usar valores padrão (será usado debug signing)
+                println("⚠️ Release signing não configurado - usando configuração padrão")
             }
         }
     }
@@ -97,16 +100,15 @@ android {
 
     buildTypes {
         release {
-            // Usar keystore de produção se disponível, senão usar debug signing
-            val hasProductionKeystore = keystoreProperties["keyAlias"] != null || System.getenv("KEY_ALIAS") != null
+            // Verificar se há configuração de keystore válida
+            val hasKeystore = keystoreProperties["keyAlias"] != null || System.getenv("KEY_ALIAS") != null
             
-            if (hasProductionKeystore) {
+            if (hasKeystore) {
                 println("✅ Production keystore configured, using RELEASE SIGNING")
                 signingConfig = signingConfigs.getByName("release")
             } else {
                 println("⚠️  Production keystore NOT configured, using DEBUG SIGNING")
                 println("⚠️  This build will be REJECTED by Google Play Store!")
-                println("⚠️  Configure secrets: ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_PASSWORD, ANDROID_KEY_ALIAS")
                 signingConfig = signingConfigs.getByName("debug")
             }
             
