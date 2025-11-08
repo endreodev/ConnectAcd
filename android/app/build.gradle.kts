@@ -8,26 +8,6 @@ plugins {
 import java.util.Properties
 import java.io.FileInputStream
 
-// Função para gerar versionCode único baseado em timestamp
-fun generateVersionCode(): Int {
-    // Base version code from pubspec.yaml (último número antes do +)
-    val baseVersionCode = flutter.versionCode
-    
-    // Timestamp em segundos (desde 2024-01-01 para manter números menores)
-    val baseTimestamp = 1704067200L // 2024-01-01 00:00:00 UTC
-    val currentTimestamp = System.currentTimeMillis() / 1000
-    val timestampOffset = (currentTimestamp - baseTimestamp).toInt()
-    
-    // Combinar base version com timestamp para garantir unicidade
-    // Formato: baseVersion * 10000000 + timestampOffset
-    // Isso permite até 10 milhões de builds por versão base
-    val uniqueVersionCode = baseVersionCode * 10_000_000 + timestampOffset
-    
-    println("🔢 Generated versionCode: $uniqueVersionCode (base: $baseVersionCode, timestamp offset: $timestampOffset)")
-    
-    return uniqueVersionCode
-}
-
 // Configuração para keystores
 val keystoreProperties = Properties()
 val keystorePropertiesFile = rootProject.file("key.properties")
@@ -85,7 +65,7 @@ android {
         applicationId = "com.ibyt.connect_acd"
         minSdk = flutter.minSdkVersion
         targetSdk = flutter.targetSdkVersion
-        versionCode = generateVersionCode()
+        versionCode = flutter.versionCode
         versionName = flutter.versionName
         
         // Configurações adicionais para evitar problemas
