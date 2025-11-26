@@ -430,6 +430,7 @@ class _TerminalScreenState extends State<TerminalScreen>
       },
       child: TerminalView(
         _terminal,
+        readOnly: true,
         theme: const TerminalTheme(
           cursor: Color(0XAAAEAFAD),
           selection: Color(0XFFFFFF40),
