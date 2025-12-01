@@ -227,13 +227,9 @@ class _TerminalScreenState extends State<TerminalScreen>
       },
     );
 
-    _terminal.onOutput = (data) {
-      try {
-        _telnetService!.write(data);
-      } catch (e) {
-        _terminal.write('\r\nFalha envio: $e\r\n');
-      }
-    };
+    // Desabilitar onOutput do terminal para evitar duplicação
+    // A entrada é gerenciada exclusivamente pelo KeyboardListener
+    _terminal.onOutput = null;
 
     setState(() {
       _isConnected = true;
@@ -430,7 +426,6 @@ class _TerminalScreenState extends State<TerminalScreen>
       },
       child: TerminalView(
         _terminal,
-        readOnly: true,
         theme: const TerminalTheme(
           cursor: Color(0XAAAEAFAD),
           selection: Color(0XFFFFFF40),
