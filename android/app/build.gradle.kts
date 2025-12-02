@@ -17,7 +17,7 @@ if (keystorePropertiesFile.exists()) {
 
 android {
     namespace = "com.ibyt.connect_acd"
-    compileSdk = 34  // Android 14 - Compatível com targetSdk 34
+    compileSdk = 36  // Android 16 - Requerido pelas dependências androidx mais recentes
     ndkVersion = "27.0.12077973"
 
     // Configurações específicas para evitar problemas

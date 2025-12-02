@@ -6,13 +6,14 @@
 ```kotlin
 minSdk = 24      // Android 7.0 (Nougat)
 targetSdk = 34   // Android 14 (Requerido pela Google Play Store)
-compileSdk = 34  // Android 14
+compileSdk = 36  // Android 16 (Requerido pelas dependências androidx)
 ```
 
 **Benefícios:**
 - ✅ Compatível com Google Play Store (requer targetSdk 34+)
-- ✅ Suporte a Android 7.0 até Android 15
+- ✅ Suporte a Android 7.0 até Android 16
 - ✅ Acesso às APIs mais recentes do Android
+- ✅ Compatível com todas as dependências androidx modernas
 
 ### 2. ✅ Permissões de Armazenamento Modernizadas
 
@@ -73,6 +74,7 @@ android:requestLegacyExternalStorage="true"
 | Android 13     | 33        | ✅ Compatível | Permissões granulares |
 | Android 14     | 34        | ✅ Compatível | Target SDK |
 | Android 15     | 35        | ✅ Compatível | Testado e funcionando |
+| Android 16     | 36        | ✅ Compatível | Compile SDK |
 
 ## Funcionalidades por Versão
 
