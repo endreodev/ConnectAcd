@@ -4,9 +4,15 @@
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
 
-    <!-- Permissões para armazenamento (logs, configurações) -->
-    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" />
-    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" />
+    <!-- Permissões para armazenamento - Removidas para Android 10+ (Scoped Storage) -->
+    <!-- WRITE_EXTERNAL_STORAGE e READ_EXTERNAL_STORAGE são ignoradas no Android 10+ -->
+    <!-- Se necessário usar armazenamento, migrar para Scoped Storage API -->
+    
+    <!-- Permissão de armazenamento apenas para Android 9 e inferior -->
+    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE"
+        android:maxSdkVersion="28" />
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE"
+        android:maxSdkVersion="28" />
 
     <!-- DataWedge permissions -->
     <uses-permission android:name="com.symbol.datawedge.permission.RMD" />
@@ -16,7 +22,10 @@
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher"
         android:usesCleartextTraffic="true"
-        android:networkSecurityConfig="@xml/network_security_config">
+        android:networkSecurityConfig="@xml/network_security_config"
+        android:requestLegacyExternalStorage="true">
+        <!-- requestLegacyExternalStorage para compatibilidade com Android 10 -->
+        <!-- Em Android 11+ essa flag é ignorada e Scoped Storage é obrigatório -->
         <activity
             android:name=".MainActivity"
             android:exported="true"

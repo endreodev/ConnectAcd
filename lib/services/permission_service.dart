@@ -8,14 +8,26 @@ class PermissionService {
   PermissionService._internal();
 
   /// Lista de permissões necessárias para o funcionamento do app
+  /// Atualizado para Android 13+ (API 33+)
   final List<Permission> _requiredPermissions = [
-    Permission.camera,
-    Permission.storage,
-    Permission.location,
+    // Camera não é mais necessária se não for usar escaneamento por câmera
+    // Permission.camera,
+    
+    // Storage substituído por permissões granulares no Android 13+
+    // As permissões de armazenamento são gerenciadas automaticamente pelo sistema
+    // para Android 10+ através do Scoped Storage
+    
+    // Location removida se não for essencial
+    // Permission.location,
   ];
 
   /// Verifica se todas as permissões necessárias foram concedidas
   Future<bool> checkAllPermissions() async {
+    // Se não há permissões requeridas, retorna true
+    if (_requiredPermissions.isEmpty) {
+      return true;
+    }
+    
     for (var permission in _requiredPermissions) {
       final status = await permission.status;
       if (!status.isGranted) {
@@ -39,6 +51,11 @@ class PermissionService {
 
   /// Verifica e solicita permissões se necessário
   Future<bool> ensurePermissions(BuildContext context) async {
+    // Se não há permissões para solicitar, retorna true
+    if (_requiredPermissions.isEmpty) {
+      return true;
+    }
+    
     final allGranted = await checkAllPermissions();
 
     if (!allGranted && context.mounted) {
@@ -49,11 +66,9 @@ class PermissionService {
             builder: (context) => AlertDialog(
               title: const Text('Permissões Necessárias'),
               content: const Text(
-                'Este aplicativo precisa das seguintes permissões para funcionar corretamente:\n\n'
-                '• Câmera: Para leitura de códigos de barras\n'
-                '• Armazenamento: Para salvar configurações e logs\n'
-                '• Localização: Para funcionalidades avançadas\n\n'
-                'Deseja conceder essas permissões?',
+                'Este aplicativo não requer permissões especiais.\n\n'
+                'As conexões Telnet funcionam apenas com acesso à Internet.\n'
+                'O DataWedge (scanner Zebra) é gerenciado automaticamente.',
               ),
               actions: [
                 TextButton(

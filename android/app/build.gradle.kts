@@ -17,7 +17,7 @@ if (keystorePropertiesFile.exists()) {
 
 android {
     namespace = "com.ibyt.connect_acd"
-    compileSdk = flutter.compileSdkVersion
+    compileSdk = 34  // Android 14 - Compatível com targetSdk 34
     ndkVersion = "27.0.12077973"
 
     // Configurações específicas para evitar problemas
@@ -63,8 +63,9 @@ android {
 
     defaultConfig {
         applicationId = "com.ibyt.connect_acd"
-        minSdk = flutter.minSdkVersion
-        targetSdk = flutter.targetSdkVersion
+        // Definindo versões explicitamente para compatibilidade com Android moderno
+        minSdk = 24  // Android 7.0 - Suporte moderno mantendo compatibilidade
+        targetSdk = 34  // Android 14 - Requerido pela Google Play Store
         versionCode = flutter.versionCode
         versionName = flutter.versionName
         

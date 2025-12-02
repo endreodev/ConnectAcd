@@ -242,7 +242,6 @@ class _TerminalScreenState extends State<TerminalScreen>
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
         _focusNode.requestFocus();
-        // debugPrint('[BARCODE] 🔍 Sistema de leitura de códigos ativado');
       }
     });
   }
