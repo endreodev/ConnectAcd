@@ -5,7 +5,7 @@ import '../services/connection_manager.dart';
 import '../models/telnet_connection.dart';
 import '../widgets/active_connections_dialog.dart';
 import 'add_connection_screen.dart';
-import 'terminal_screen.dart';
+import 'datawedge_validation_screen.dart';
 import 'about_screen.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -186,7 +186,7 @@ class _HomeScreenState extends State<HomeScreen> {
     Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (context) => TerminalScreen(connection: connection),
+        builder: (context) => DataWedgeValidationScreen(connection: connection),
       ),
     );
   }

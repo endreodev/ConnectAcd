@@ -98,23 +98,35 @@ class _TerminalScreenState extends State<TerminalScreen>
 
   void _initDatawedge() async {
     try {
+      debugPrint('[DATAWEDGE] 🚀 Iniciando configuração...');
+      
       // Try to send a simple command to DataWedge to test if it's available
       await _datawedgeChannel.invokeMethod('com.symbol.datawedge.api.ACTION', {
         'com.symbol.datawedge.api.GET_VERSION_INFO': '',
       });
 
+      debugPrint('[DATAWEDGE] ✅ DataWedge disponível');
+
       // Set up method call handler for scan results
       _datawedgeChannel.setMethodCallHandler((call) async {
+        debugPrint('[DATAWEDGE] 📞 Callback recebido: ${call.method}');
+        debugPrint('[DATAWEDGE] 📦 Args: ${call.arguments}');
+        
         if (call.method == 'onScanResult') {
           final String barcode = call.arguments['data'] ?? '';
+          debugPrint('[DATAWEDGE] 🔍 Código: "$barcode"');
           _processScannedBarcode(barcode);
+        } else {
+          debugPrint('[DATAWEDGE] ⚠️ Método desconhecido: ${call.method}');
         }
       });
 
       // Try to enable DataWedge for this app
       await _enableDatawedgeForApp();
+      
+      debugPrint('[DATAWEDGE] ✅ Configuração completa');
     } catch (e) {
-      // DataWedge not available, will use keyboard fallback
+      debugPrint('[DATAWEDGE] ❌ Erro: $e');
     }
   }
 
@@ -140,10 +152,15 @@ class _TerminalScreenState extends State<TerminalScreen>
   }
 
   void _processScannedBarcode(String barcode) {
+    debugPrint('[DATAWEDGE] 📥 Processando: "$barcode"');
+    
     if (barcode.isNotEmpty) {
+      _terminal.write('\r\n[SCANNER] $barcode\r\n');
       _sendDirect(barcode);
       _sendDirect('\r');
+      debugPrint('[DATAWEDGE] ✅ Enviado');
     } else {
+      debugPrint('[DATAWEDGE] ⚠️ Código vazio');
       _terminal.write('\r\n[CÓDIGO VAZIO - VERIFICAR SCANNER]\r\n');
     }
   }
