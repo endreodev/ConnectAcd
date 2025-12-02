@@ -28,6 +28,9 @@ class _TerminalScreenState extends State<TerminalScreen>
   late FocusNode _focusNode;
   bool _showCustomKeyboard = true;
   Timer? _keyboardHideTimer;
+  
+  // Flag para controlar se a entrada vem do KeyboardListener
+  bool _isProcessingKeyboardInput = false;
 
   // Flag para controlar se deve limpar o terminal ao retornar
   bool _shouldClearOnResume = false;
@@ -100,13 +103,10 @@ class _TerminalScreenState extends State<TerminalScreen>
         'com.symbol.datawedge.api.GET_VERSION_INFO': '',
       });
 
-      // debugPrint('[DATAWEDGE] 🔧 DataWedge detectado e funcionando');
-
       // Set up method call handler for scan results
       _datawedgeChannel.setMethodCallHandler((call) async {
         if (call.method == 'onScanResult') {
           final String barcode = call.arguments['data'] ?? '';
-          // debugPrint('[DATAWEDGE] 📥 Código escaneado: $barcode');
           _processScannedBarcode(barcode);
         }
       });
@@ -114,8 +114,7 @@ class _TerminalScreenState extends State<TerminalScreen>
       // Try to enable DataWedge for this app
       await _enableDatawedgeForApp();
     } catch (e) {
-      // debugPrint('[DATAWEDGE] ❌ DataWedge não disponível: $e');
-      // debugPrint('[DATAWEDGE] 🔄 Usando detecção por teclado como fallback');
+      // DataWedge not available, will use keyboard fallback
     }
   }
 
@@ -126,8 +125,6 @@ class _TerminalScreenState extends State<TerminalScreen>
         'com.symbol.datawedge.api.ENABLE_DATAWEDGE': 'true',
       });
 
-      // debugPrint('[DATAWEDGE] 📝 DataWedge habilitado para o app');
-
       // Wait a bit then recreate the profile to ensure it's properly configured
       await Future.delayed(const Duration(milliseconds: 1000));
 
@@ -135,28 +132,19 @@ class _TerminalScreenState extends State<TerminalScreen>
         'RECREATE_PROFILE': true,
       });
 
-      // debugPrint('[DATAWEDGE] 🔄 Perfil DataWedge recriado');
-
-      // Wait for profile creation then check if we need to manually disable keyboard mode
+      // Wait for profile creation
       await Future.delayed(const Duration(milliseconds: 2000));
-
-      // debugPrint('[DATAWEDGE] ⚙️ Configuração DataWedge concluída');
     } catch (e) {
-      // debugPrint('[DATAWEDGE] ❌ Erro ao habilitar DataWedge: $e');
+      // Error enabling DataWedge
     }
   }
 
   void _processScannedBarcode(String barcode) {
     if (barcode.isNotEmpty) {
-      if (barcode.length >= _minBarcodeLength) {
-        _sendDirect(barcode);
-        _sendDirect('\r');
-      } else {
-        _sendDirect(barcode);
-        _sendDirect('\r');
-      }
+      _sendDirect(barcode);
+      _sendDirect('\r');
     } else {
-      _terminal.write('\r\n[CÓDIGO VAZIO RECEBIDO - VERIFICAR SCANNER]\r\n');
+      _terminal.write('\r\n[CÓDIGO VAZIO - VERIFICAR SCANNER]\r\n');
     }
   }
 
@@ -227,9 +215,20 @@ class _TerminalScreenState extends State<TerminalScreen>
       },
     );
 
-    // Desabilitar onOutput do terminal para evitar duplicação
-    // A entrada é gerenciada exclusivamente pelo KeyboardListener
-    _terminal.onOutput = null;
+    // Configurar onOutput do terminal para ignorar entrada do KeyboardListener
+    _terminal.onOutput = (data) {
+      // Ignorar se a entrada está vindo do KeyboardListener para evitar duplicação
+      if (_isProcessingKeyboardInput) {
+        return;
+      }
+      
+      // Processar normalmente para outras fontes (DataWedge, CustomKeyboard, etc)
+      try {
+        _telnetService!.write(data);
+      } catch (e) {
+        _terminal.write('\r\nFalha envio: $e\r\n');
+      }
+    };
 
     setState(() {
       _isConnected = true;
@@ -483,6 +482,9 @@ class _TerminalScreenState extends State<TerminalScreen>
         autofocus: true,
         onKeyEvent: (KeyEvent event) {
           if (event is KeyDownEvent) {
+            // Marcar que estamos processando entrada do teclado físico
+            _isProcessingKeyboardInput = true;
+            
             final now = DateTime.now();
 
             // Enter processa o código acumulado
@@ -493,7 +495,7 @@ class _TerminalScreenState extends State<TerminalScreen>
               } else {
                 _sendDirect('\r');
               }
-              // debugPrint('[Terminal] Tecla: ENTER');
+              _isProcessingKeyboardInput = false;
               return;
             }
 
@@ -506,7 +508,7 @@ class _TerminalScreenState extends State<TerminalScreen>
                 _barcodeBuffer.write(str.substring(0, str.length - 1));
               }
               _sendDirect('\u0008');
-              // debugPrint('[Terminal] Tecla: BACKSPACE');
+              _isProcessingKeyboardInput = false;
               return;
             }
 
@@ -616,6 +618,7 @@ class _TerminalScreenState extends State<TerminalScreen>
               }
             }
             _lastKeyPress = now;
+            _isProcessingKeyboardInput = false;
           }
         },
         child: child,
