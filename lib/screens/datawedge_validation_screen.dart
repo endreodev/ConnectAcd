@@ -109,10 +109,11 @@ class _DataWedgeValidationScreenState extends State<DataWedgeValidationScreen> {
       ),
       body: Padding(
         padding: const EdgeInsets.all(24.0),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
             // Ícone de status
             Icon(
               _isChecking
@@ -263,7 +264,7 @@ class _DataWedgeValidationScreenState extends State<DataWedgeValidationScreen> {
                 ),
               ),
             ],
-          ],
+          ),
         ),
       ),
     );

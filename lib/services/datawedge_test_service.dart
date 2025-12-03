@@ -2,15 +2,13 @@ import 'package:flutter/services.dart';
 
 /// Serviço para testar e validar o DataWedge
 class DataWedgeTestService {
-  static const MethodChannel _channel = MethodChannel('com.symbol.datawedge.api');
+  static const MethodChannel _channel = MethodChannel('com.ibyt.connect_acd/scanner');
   
   /// Testa se o DataWedge está disponível
   Future<bool> isDataWedgeAvailable() async {
     try {
-      await _channel.invokeMethod('com.symbol.datawedge.api.ACTION', {
-        'com.symbol.datawedge.api.GET_VERSION_INFO': '',
-      });
-      return true;
+      final result = await _channel.invokeMethod('getDataWedgeVersion');
+      return result != null;
     } catch (e) {
       return false;
     }
@@ -19,9 +17,7 @@ class DataWedgeTestService {
   /// Obtém informações de versão do DataWedge
   Future<String?> getDataWedgeVersion() async {
     try {
-      final result = await _channel.invokeMethod('com.symbol.datawedge.api.ACTION', {
-        'com.symbol.datawedge.api.GET_VERSION_INFO': '',
-      });
+      final result = await _channel.invokeMethod('getDataWedgeVersion');
       return result?.toString();
     } catch (e) {
       return null;
@@ -31,10 +27,8 @@ class DataWedgeTestService {
   /// Habilita o DataWedge
   Future<bool> enableDataWedge() async {
     try {
-      await _channel.invokeMethod('com.symbol.datawedge.api.ACTION', {
-        'com.symbol.datawedge.api.ENABLE_DATAWEDGE': 'true',
-      });
-      return true;
+      final result = await _channel.invokeMethod('enableDataWedge');
+      return result == true;
     } catch (e) {
       return false;
     }

@@ -9,60 +9,60 @@ import 'services/connection_manager.dart';
 import 'services/license_service.dart';
 
 void main() async {
-  // Garantir que os bindings do Flutter estejam inicializados
-  WidgetsFlutterBinding.ensureInitialized();
-
-  // Configurar tratamento global de erros ANTES de qualquer outra coisa
-  _setupErrorHandling();
-
-  // Configurar ErrorWidget builder para evitar tela vermelha de erro
-  ErrorWidget.builder = (FlutterErrorDetails details) {
-    debugPrint('🔴 ErrorWidget triggered: ${details.exception}');
-
-    // Em produção, mostrar uma tela amigável ao invés do erro vermelho
-    if (kReleaseMode) {
-      return Container(
-        color: Colors.white,
-        child: const Center(
-          child: Icon(Icons.error_outline, color: Colors.grey, size: 40),
-        ),
-      );
-    }
-
-    // Em debug, mostrar o erro padrão
-    return ErrorWidget(details.exception);
-  };
-
-  // Configurar orientações permitidas
-  try {
-    await SystemChrome.setPreferredOrientations([
-      DeviceOrientation.portraitUp,
-      DeviceOrientation.portraitDown,
-      DeviceOrientation.landscapeLeft,
-      DeviceOrientation.landscapeRight,
-    ]);
-
-    // Log do status da licença após configurações básicas
-    if (kDebugMode) {
-      try {
-        LicenseService.logLicenseStatus();
-      } catch (e) {
-        debugPrint('⚠️ Erro ao verificar licença: $e');
-      }
-    }
-  } catch (error) {
-    // Capturar erros de configuração de orientação
-    debugPrint('⚠️ Erro ao configurar orientações: $error');
-  }
-
   // Executar app dentro de uma zona protegida
-  runZonedGuarded(() => runApp(const ConnectAcdApp()), (error, stackTrace) {
+  runZonedGuarded(() async {
+    // Garantir que os bindings do Flutter estejam inicializados
+    WidgetsFlutterBinding.ensureInitialized();
+
+    // Configurar tratamento global de erros ANTES de qualquer outra coisa
+    _setupErrorHandling();
+
+    // Configurar ErrorWidget builder para evitar tela vermelha de erro
+    ErrorWidget.builder = (FlutterErrorDetails details) {
+      debugPrint('🔴 ErrorWidget triggered: ${details.exception}');
+
+      // Em produção, mostrar uma tela amigável ao invés do erro vermelho
+      if (kReleaseMode) {
+        return Container(
+          color: Colors.white,
+          child: const Center(
+            child: Icon(Icons.error_outline, color: Colors.grey, size: 40),
+          ),
+        );
+      }
+
+      // Em debug, mostrar o erro padrão
+      return ErrorWidget(details.exception);
+    };
+
+    // Configurar orientações permitidas
+    try {
+      await SystemChrome.setPreferredOrientations([
+        DeviceOrientation.portraitUp,
+        DeviceOrientation.portraitDown,
+        DeviceOrientation.landscapeLeft,
+        DeviceOrientation.landscapeRight,
+      ]);
+
+      // Log do status da licença após configurações básicas
+      if (kDebugMode) {
+        try {
+          LicenseService.logLicenseStatus();
+        } catch (e) {
+          debugPrint('⚠️ Erro ao verificar licença: $e');
+        }
+      }
+    } catch (error) {
+      // Capturar erros de configuração de orientação
+      debugPrint('⚠️ Erro ao configurar orientações: $error');
+    }
+
+    runApp(const ConnectAcdApp());
+  }, (error, stackTrace) {
     debugPrint('🔴 Uncaught error in zone: $error');
     debugPrint('Stack trace: $stackTrace');
   });
-}
-
-/// Configura o tratamento global de erros para evitar crashes
+}/// Configura o tratamento global de erros para evitar crashes
 void _setupErrorHandling() {
   // Captura erros do Flutter framework
   FlutterError.onError = (FlutterErrorDetails details) {

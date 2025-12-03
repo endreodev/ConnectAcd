@@ -23,7 +23,8 @@
         android:icon="@mipmap/ic_launcher"
         android:usesCleartextTraffic="true"
         android:networkSecurityConfig="@xml/network_security_config"
-        android:requestLegacyExternalStorage="true">
+        android:requestLegacyExternalStorage="true"
+        android:enableOnBackInvokedCallback="true">
         <!-- requestLegacyExternalStorage para compatibilidade com Android 10 -->
         <!-- Em Android 11+ essa flag é ignorada e Scoped Storage é obrigatório -->
         <activity
