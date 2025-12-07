@@ -1,3 +1,4 @@
+import 'package:connectacd/screens/terminal_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../providers/connection_provider.dart';
@@ -5,7 +6,6 @@ import '../services/connection_manager.dart';
 import '../models/telnet_connection.dart';
 import '../widgets/active_connections_dialog.dart';
 import 'add_connection_screen.dart';
-import 'datawedge_validation_screen.dart';
 import 'about_screen.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -186,7 +186,7 @@ class _HomeScreenState extends State<HomeScreen> {
     Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (context) => DataWedgeValidationScreen(connection: connection),
+        builder: (context) => TerminalScreen(connection: connection),
       ),
     );
   }

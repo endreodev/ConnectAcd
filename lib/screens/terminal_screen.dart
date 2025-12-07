@@ -155,7 +155,7 @@ class _TerminalScreenState extends State<TerminalScreen>
     debugPrint('[DATAWEDGE] 📥 Processando: "$barcode"');
     
     if (barcode.isNotEmpty) {
-      _terminal.write('\r\n[SCANNER] $barcode\r\n');
+      // _terminal.write('\r\n[SCANNER] $barcode\r\n');
       _sendDirect(barcode);
       _sendDirect('\r');
       debugPrint('[DATAWEDGE] ✅ Enviado');
@@ -366,7 +366,15 @@ class _TerminalScreenState extends State<TerminalScreen>
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: Text('Terminal - ${widget.connection.name}'),
+        automaticallyImplyLeading: false,
+        leading: TextButton(
+    onPressed: () => Navigator.pop(context),
+    child: const Text(
+      'Sair',
+      style: TextStyle(color: Colors.white, fontSize: 16),
+    ),
+  ),
+        title: Text(widget.connection.name),
         actions: [
           IconButton(
             icon: Icon(

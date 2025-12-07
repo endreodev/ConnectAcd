@@ -264,9 +264,10 @@ class _DataWedgeValidationScreenState extends State<DataWedgeValidationScreen> {
                 ),
               ),
             ],
-          ),
+          ],
         ),
       ),
+    ),
     );
   }
 }

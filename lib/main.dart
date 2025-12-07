@@ -63,6 +63,8 @@ void main() async {
     debugPrint('Stack trace: $stackTrace');
   });
 }/// Configura o tratamento global de erros para evitar crashes
+
+
 void _setupErrorHandling() {
   // Captura erros do Flutter framework
   FlutterError.onError = (FlutterErrorDetails details) {
