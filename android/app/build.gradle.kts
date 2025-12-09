@@ -65,7 +65,7 @@ android {
         applicationId = "com.ibyt.connect_acd"
         // Definindo versões explicitamente para compatibilidade com Android moderno
         minSdk = 24  // Android 7.0 - Suporte moderno mantendo compatibilidade
-        targetSdk = 34  // Android 14 - Requerido pela Google Play Store
+        targetSdk = 35  // Android 15 - Requerido pela Google Play Store
         versionCode = flutter.versionCode
         versionName = flutter.versionName
         

@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'dart:io' show Platform;
 import 'package:provider/provider.dart';
 import 'package:xterm/xterm.dart';
 import '../models/telnet_connection.dart';
@@ -28,9 +29,6 @@ class _TerminalScreenState extends State<TerminalScreen>
   late FocusNode _focusNode;
   bool _showCustomKeyboard = true;
   Timer? _keyboardHideTimer;
-  
-  // Flag para controlar se a entrada vem do KeyboardListener
-  bool _isProcessingKeyboardInput = false;
 
   // Flag para controlar se deve limpar o terminal ao retornar
   bool _shouldClearOnResume = false;
@@ -232,13 +230,8 @@ class _TerminalScreenState extends State<TerminalScreen>
       },
     );
 
-    // Configurar onOutput do terminal para ignorar entrada do KeyboardListener
+    // Configurar onOutput do terminal para processar saída
     _terminal.onOutput = (data) {
-      // Ignorar se a entrada está vindo do KeyboardListener para evitar duplicação
-      if (_isProcessingKeyboardInput) {
-        return;
-      }
-      
       // Processar normalmente para outras fontes (DataWedge, CustomKeyboard, etc)
       try {
         _telnetService!.write(data);
@@ -500,154 +493,131 @@ class _TerminalScreenState extends State<TerminalScreen>
   }
 
   Widget _buildKeyboardListener(Widget child) {
-    return FocusScope(
+    return Focus(
       autofocus: true,
-      child: KeyboardListener(
-        focusNode: _focusNode,
-        autofocus: true,
-        onKeyEvent: (KeyEvent event) {
-          if (event is KeyDownEvent) {
-            // Marcar que estamos processando entrada do teclado físico
-            _isProcessingKeyboardInput = true;
-            
-            final now = DateTime.now();
-
-            // Enter processa o código acumulado
-            if (event.logicalKey == LogicalKeyboardKey.enter ||
-                event.logicalKey == LogicalKeyboardKey.numpadEnter) {
-              if (_barcodeBuffer.isNotEmpty) {
-                _processBarcode();
-              } else {
-                _sendDirect('\r');
-              }
-              _isProcessingKeyboardInput = false;
-              return;
-            }
-
-            // Backspace
-            if (event.logicalKey == LogicalKeyboardKey.backspace) {
-              if (_barcodeBuffer.isNotEmpty) {
-                // Remove último caractere do buffer
-                final str = _barcodeBuffer.toString();
-                _barcodeBuffer.clear();
-                _barcodeBuffer.write(str.substring(0, str.length - 1));
-              }
-              _sendDirect('\u0008');
-              _isProcessingKeyboardInput = false;
-              return;
-            }
-
-            // Outros caracteres
-            String char = (event.character ?? event.logicalKey.keyLabel).trim();
-            if (char.isNotEmpty) {
-              // _totalCharsReceived++;
-
-              // Filtrar apenas caracteres válidos para código de barras
-              final printable = RegExp(r'^[\x20-\x7E]+$');
-              final isValidChar = printable.hasMatch(char) && char.length == 1;
-
-              // Lista de caracteres a ignorar - mais agressiva
-              final invalidPatterns = [
-                'Game',
-                'Button',
-                'Arrow',
-                'Shift',
-                'Control',
-                'Alt',
-                'Meta',
-                'Escape',
-                'Tab',
-                'Caps',
-                'Num',
-                'Scroll',
-                'Pause',
-                'Insert',
-                'Home',
-                'End',
-                'Page',
-                'Print',
-                'F1',
-                'F2',
-                'F3',
-                'F4',
-                'F5',
-                'F6',
-                'F7',
-                'F8',
-                'F9',
-                'F10',
-                'F11',
-                'F12',
-                'Go Back',
-                'Right 1',
-                'Right',
-                'Left',
-                'Up',
-                'Down',
-              ];
-
-              final exactInvalidInputs = ['Game Button Right 1', 'Go Back'];
-
-              bool shouldIgnore =
-                  !isValidChar ||
-                  invalidPatterns.any((pattern) => char.contains(pattern)) ||
-                  exactInvalidInputs.contains(char) ||
-                  char.length > 1 ||
-                  char == '\t' || // Tab
-                  char == '\n' || // Line feed
-                  char == '\r' || // Carriage return
-                  char.contains(' ') &&
-                      !RegExp(r'^[A-Za-z0-9 ]+$').hasMatch(char);
-
-              if (shouldIgnore) {
-                return;
-              }
-
-              if (printable.hasMatch(char)) {
-                bool isQuickInput = false;
-                int timeDiff = 0;
-                bool isLikelyBarcode = false;
-
-                if (_lastKeyPress != null) {
-                  timeDiff = now.difference(_lastKeyPress!).inMilliseconds;
-                  isQuickInput = timeDiff < _quickInputThresholdMs;
-                  if (isQuickInput && RegExp(r'^[A-Za-z0-9]$').hasMatch(char)) {
-                    isLikelyBarcode = true;
-                  }
-                }
-
-                debugPrint('[Terminal] isLikelyBarcode: $isLikelyBarcode');
-
-                if (isQuickInput || _barcodeBuffer.isNotEmpty) {
-                  _barcodeBuffer.write(char);
-                  _barcodeTimer?.cancel();
-                  _barcodeTimer = Timer(
-                    const Duration(milliseconds: _barcodeTimeoutMs),
-                    () {
-                      if (_barcodeBuffer.isNotEmpty) {
-                        _processBarcode();
-                      }
-                    },
-                  );
-                } else {
-                  _barcodeBuffer.write(char);
-                  _barcodeTimer?.cancel();
-                  _barcodeTimer = Timer(const Duration(milliseconds: 100), () {
-                    if (_barcodeBuffer.length == 1) {
-                      final singleChar = _barcodeBuffer.toString();
-                      _barcodeBuffer.clear();
-                      _sendDirect(singleChar);
-                    }
-                  });
-                }
-              }
-            }
-            _lastKeyPress = now;
-            _isProcessingKeyboardInput = false;
+      onKey: (node, event) {
+        if (event.isKeyPressed(LogicalKeyboardKey.enter) ||
+            event.isKeyPressed(LogicalKeyboardKey.numpadEnter)) {
+          if (_barcodeBuffer.isNotEmpty) {
+            _processBarcode();
+          } else {
+            _sendDirect('\r');
           }
-        },
-        child: child,
-      ),
+          // Consumir o evento para evitar duplicação
+          return KeyEventResult.handled;
+        }
+
+        if (event.isKeyPressed(LogicalKeyboardKey.backspace)) {
+          if (_barcodeBuffer.isNotEmpty) {
+            final str = _barcodeBuffer.toString();
+            _barcodeBuffer.clear();
+            _barcodeBuffer.write(str.substring(0, str.length - 1));
+          }
+          _sendDirect('\u0008');
+          return KeyEventResult.handled;
+        }
+
+        // Processar caracteres normais
+        String char = event.character ?? '';
+        if (char.isNotEmpty && char != ' ') {
+          final printable = RegExp(r'^[\x20-\x7E]+$');
+          final isValidChar = printable.hasMatch(char) && char.length == 1;
+
+          final invalidPatterns = [
+            'Game',
+            'Button',
+            'Arrow',
+            'Shift',
+            'Control',
+            'Alt',
+            'Meta',
+            'Escape',
+            'Tab',
+            'Caps',
+            'Num',
+            'Scroll',
+            'Pause',
+            'Insert',
+            'Home',
+            'End',
+            'Page',
+            'Print',
+            'F1',
+            'F2',
+            'F3',
+            'F4',
+            'F5',
+            'F6',
+            'F7',
+            'F8',
+            'F9',
+            'F10',
+            'F11',
+            'F12',
+            'Go Back',
+            'Right 1',
+            'Right',
+            'Left',
+            'Up',
+            'Down',
+          ];
+
+          final exactInvalidInputs = ['Game Button Right 1', 'Go Back'];
+
+          bool shouldIgnore =
+              !isValidChar ||
+              invalidPatterns.any((pattern) => char.contains(pattern)) ||
+              exactInvalidInputs.contains(char) ||
+              char.length > 1 ||
+              char == '\t' ||
+              char == '\n' ||
+              char == '\r';
+
+          if (shouldIgnore) {
+            return KeyEventResult.ignored;
+          }
+
+          if (printable.hasMatch(char)) {
+            final now = DateTime.now();
+            bool isQuickInput = false;
+
+            if (_lastKeyPress != null) {
+              int timeDiff = now.difference(_lastKeyPress!).inMilliseconds;
+              isQuickInput = timeDiff < _quickInputThresholdMs;
+            }
+
+            if (isQuickInput || _barcodeBuffer.isNotEmpty) {
+              _barcodeBuffer.write(char);
+              _barcodeTimer?.cancel();
+              _barcodeTimer = Timer(
+                const Duration(milliseconds: _barcodeTimeoutMs),
+                () {
+                  if (_barcodeBuffer.isNotEmpty) {
+                    _processBarcode();
+                  }
+                },
+              );
+            } else {
+              _barcodeBuffer.write(char);
+              _barcodeTimer?.cancel();
+              _barcodeTimer = Timer(const Duration(milliseconds: 100), () {
+                if (_barcodeBuffer.length == 1) {
+                  final singleChar = _barcodeBuffer.toString();
+                  _barcodeBuffer.clear();
+                  _sendDirect(singleChar);
+                }
+              });
+            }
+
+            _lastKeyPress = now;
+            // Consumir o evento para evitar duplicação
+            return KeyEventResult.handled;
+          }
+        }
+
+        return KeyEventResult.ignored;
+      },
+      child: child,
     );
   }
 }

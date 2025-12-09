@@ -5,6 +5,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.os.Build
 import android.content.pm.PackageManager
 import android.os.Bundle
 import android.util.Log
@@ -77,7 +78,15 @@ class MainActivity : FlutterActivity() {
         filter.addAction("com.symbol.datawedge.api.NOTIFICATION_ACTION")
         filter.addAction("com.symbol.datawedge.api.RESULT_ACTION")
         filter.addCategory("android.intent.category.DEFAULT")
-        registerReceiver(datawedgeReceiver, filter)
+        // When registering a receiver dynamically on Android 13+ (API 33+),
+        // the system requires that you explicitly declare whether the receiver
+        // is exported or not. Use RECEIVER_NOT_EXPORTED to indicate that this
+        // receiver is not available to other apps (it's only for this app).
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            registerReceiver(datawedgeReceiver, filter, Context.RECEIVER_EXPORTED)
+        } else {
+            registerReceiver(datawedgeReceiver, filter, Context.RECEIVER_EXPORTED)
+        }
         Log.d("DataWedge", "Broadcast receiver registered for multiple actions")
     }
 
