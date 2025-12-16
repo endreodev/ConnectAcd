@@ -361,10 +361,6 @@ class _TerminalScreenState extends State<TerminalScreen>
   void _toggleWakeLock() {
     WakeLockService.toggle().then((_) {
       setState(() {});
-      final message = WakeLockService.isEnabled
-          ? '[WAKELOCK] Tela permanecerá ativa'
-          : '[WAKELOCK] Tela pode bloquear';
-      _terminal.write('\r\n$message\r\n');
     });
   }
 
