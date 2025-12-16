@@ -7,6 +7,7 @@ import 'package:xterm/xterm.dart';
 import '../models/telnet_connection.dart';
 import '../services/telnet_service.dart';
 import '../services/connection_manager.dart';
+import '../services/wakelock_service.dart';
 import '../widgets/custom_keyboard.dart';
 
 /// Tela de terminal para conexões Telnet
@@ -67,7 +68,6 @@ class _TerminalScreenState extends State<TerminalScreen>
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (mounted && !_focusNode.hasFocus) {
             _focusNode.requestFocus();
-            // debugPrint('[BARCODE] 🔄 Foco recuperado automaticamente');
           }
         });
       }
@@ -77,6 +77,9 @@ class _TerminalScreenState extends State<TerminalScreen>
     _hideKeyboardForever();
 
     _telnetService = TelnetService();
+
+    // 🔋 Ativar WakeLock - manter tela ativa durante terminal
+    WakeLockService.enable();
 
     // Inicializar flutter_datawedge
     _initDatawedge();
@@ -274,6 +277,9 @@ class _TerminalScreenState extends State<TerminalScreen>
   @override
   void dispose() {
     try {
+      // 🔋 Desabilitar WakeLock ao sair do terminal
+      WakeLockService.disable();
+      
       // Remover observer
       WidgetsBinding.instance.removeObserver(this);
 
@@ -349,9 +355,16 @@ class _TerminalScreenState extends State<TerminalScreen>
   void _toggleKeyboard() {
     setState(() {
       _showCustomKeyboard = !_showCustomKeyboard;
-      // _terminal.write(
-      // '\r\n[Terminal] ${_showCustomKeyboard ? 'Mostrando' : 'Ocultando'} teclado virtual\r\n',
-      // );
+    });
+  }
+  
+  void _toggleWakeLock() {
+    WakeLockService.toggle().then((_) {
+      setState(() {});
+      final message = WakeLockService.isEnabled
+          ? '[WAKELOCK] Tela permanecerá ativa'
+          : '[WAKELOCK] Tela pode bloquear';
+      _terminal.write('\r\n$message\r\n');
     });
   }
 
@@ -369,6 +382,15 @@ class _TerminalScreenState extends State<TerminalScreen>
   ),
         title: Text(widget.connection.name),
         actions: [
+          // 🔋 Botão WakeLock
+          IconButton(
+            icon: Icon(
+              WakeLockService.isEnabled ? Icons.lock : Icons.lock_open,
+              color: WakeLockService.isEnabled ? Colors.green : Colors.white,
+            ),
+            onPressed: _toggleWakeLock,
+            tooltip: 'Controlar WakeLock (${WakeLockService.isEnabled ? 'ON' : 'OFF'})',
+          ),
           IconButton(
             icon: Icon(
               _showCustomKeyboard ? Icons.keyboard_hide : Icons.keyboard,

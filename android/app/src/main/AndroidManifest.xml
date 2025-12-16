@@ -16,6 +16,9 @@
 
     <!-- DataWedge permissions -->
     <uses-permission android:name="com.symbol.datawedge.permission.RMD" />
+    
+    <!-- WakeLock permission - Manter tela ativa -->
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
 
     <application
         android:label="ConnectACD"
