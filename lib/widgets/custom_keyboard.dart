@@ -402,9 +402,11 @@ class _CustomKeyboardState extends State<CustomKeyboard>
         }
       },
       child: Container(
-        height: MediaQuery.of(context).orientation == Orientation.landscape
-            ? 200 // Altura reduzida para landscape
-            : 300, // Altura normal para portrait
+        constraints: BoxConstraints(
+          maxHeight: MediaQuery.of(context).orientation == Orientation.landscape
+              ? 150 // Altura máxima reduzida para landscape
+              : 300, // Altura máxima normal para portrait
+        ),
         decoration: BoxDecoration(
           color: Colors.grey.shade100,
           borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),

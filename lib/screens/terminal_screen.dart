@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'dart:io' show Platform;
 import 'package:provider/provider.dart';
 import 'package:xterm/xterm.dart';
 import '../models/telnet_connection.dart';
@@ -29,7 +28,6 @@ class _TerminalScreenState extends State<TerminalScreen>
   late ConnectionManager _connectionManager;
   late FocusNode _focusNode;
   bool _showCustomKeyboard = true;
-  Timer? _keyboardHideTimer;
 
   // Flag para controlar se deve limpar o terminal ao retornar
   bool _shouldClearOnResume = false;
@@ -61,7 +59,7 @@ class _TerminalScreenState extends State<TerminalScreen>
     _terminal = Terminal(maxLines: 10000);
     _focusNode = FocusNode();
 
-    // Adicionar listener para garantir foco
+    // Adicionar listener para garantir foco e esconder teclado quando necessário
     _focusNode.addListener(() {
       if (!_focusNode.hasFocus && mounted) {
         // Tentar recuperar o foco se perdido
@@ -71,9 +69,13 @@ class _TerminalScreenState extends State<TerminalScreen>
           }
         });
       }
+      // Esconder teclado quando foco mudar, mas sem loop
+      if (_focusNode.hasFocus && mounted) {
+        SystemChannels.textInput.invokeMethod('TextInput.hide');
+      }
     });
 
-    // Garantir que o teclado nativo nunca apareça
+    // Esconder teclado nativo na inicialização
     _hideKeyboardForever();
 
     _telnetService = TelnetService();
@@ -100,7 +102,7 @@ class _TerminalScreenState extends State<TerminalScreen>
   void _initDatawedge() async {
     try {
       debugPrint('[DATAWEDGE] 🚀 Iniciando configuração...');
-      
+
       // Try to send a simple command to DataWedge to test if it's available
       await _datawedgeChannel.invokeMethod('com.symbol.datawedge.api.ACTION', {
         'com.symbol.datawedge.api.GET_VERSION_INFO': '',
@@ -112,7 +114,7 @@ class _TerminalScreenState extends State<TerminalScreen>
       _datawedgeChannel.setMethodCallHandler((call) async {
         debugPrint('[DATAWEDGE] 📞 Callback recebido: ${call.method}');
         debugPrint('[DATAWEDGE] 📦 Args: ${call.arguments}');
-        
+
         if (call.method == 'onScanResult') {
           final String barcode = call.arguments['data'] ?? '';
           debugPrint('[DATAWEDGE] 🔍 Código: "$barcode"');
@@ -124,7 +126,7 @@ class _TerminalScreenState extends State<TerminalScreen>
 
       // Try to enable DataWedge for this app
       await _enableDatawedgeForApp();
-      
+
       debugPrint('[DATAWEDGE] ✅ Configuração completa');
     } catch (e) {
       debugPrint('[DATAWEDGE] ❌ Erro: $e');
@@ -154,7 +156,7 @@ class _TerminalScreenState extends State<TerminalScreen>
 
   void _processScannedBarcode(String barcode) {
     debugPrint('[DATAWEDGE] 📥 Processando: "$barcode"');
-    
+
     if (barcode.isNotEmpty) {
       // _terminal.write('\r\n[SCANNER] $barcode\r\n');
       _sendDirect(barcode);
@@ -167,15 +169,9 @@ class _TerminalScreenState extends State<TerminalScreen>
   }
 
   void _hideKeyboardForever() {
+    // Esconder teclado apenas uma vez no início
+    // Não usar Timer.periodic pois causa loop de abrir/fechar
     SystemChannels.textInput.invokeMethod('TextInput.hide');
-
-    _keyboardHideTimer = Timer.periodic(const Duration(milliseconds: 100), (
-      timer,
-    ) {
-      if (mounted) {
-        SystemChannels.textInput.invokeMethod('TextInput.hide');
-      }
-    });
   }
 
   Future<void> _connect() async {
@@ -279,11 +275,10 @@ class _TerminalScreenState extends State<TerminalScreen>
     try {
       // 🔋 Desabilitar WakeLock ao sair do terminal
       WakeLockService.disable();
-      
+
       // Remover observer
       WidgetsBinding.instance.removeObserver(this);
 
-      _keyboardHideTimer?.cancel();
       _barcodeTimer?.cancel();
       _focusNode.dispose();
 
@@ -357,7 +352,7 @@ class _TerminalScreenState extends State<TerminalScreen>
       _showCustomKeyboard = !_showCustomKeyboard;
     });
   }
-  
+
   void _toggleWakeLock() {
     WakeLockService.toggle().then((_) {
       setState(() {});
@@ -370,12 +365,12 @@ class _TerminalScreenState extends State<TerminalScreen>
       appBar: AppBar(
         automaticallyImplyLeading: false,
         leading: TextButton(
-    onPressed: () => Navigator.pop(context),
-    child: const Text(
-      'Sair',
-      style: TextStyle(color: Colors.white, fontSize: 16),
-    ),
-  ),
+          onPressed: () => Navigator.pop(context),
+          child: const Text(
+            'Sair',
+            style: TextStyle(color: Colors.white, fontSize: 16),
+          ),
+        ),
         title: Text(widget.connection.name),
         actions: [
           // 🔋 Botão WakeLock
@@ -385,7 +380,8 @@ class _TerminalScreenState extends State<TerminalScreen>
               color: WakeLockService.isEnabled ? Colors.green : Colors.white,
             ),
             onPressed: _toggleWakeLock,
-            tooltip: 'Controlar WakeLock (${WakeLockService.isEnabled ? 'ON' : 'OFF'})',
+            tooltip:
+                'Controlar WakeLock (${WakeLockService.isEnabled ? 'ON' : 'OFF'})',
           ),
           IconButton(
             icon: Icon(
@@ -416,34 +412,36 @@ class _TerminalScreenState extends State<TerminalScreen>
             child: Container(color: Colors.black, child: _buildTerminalView()),
           ),
           if (_showCustomKeyboard && _isConnected)
-            CustomKeyboard(
-              onKeyPressed: (key) {
-                _sendDirect(key);
-              },
-              onBackspace: () {
-                _sendDirect('\u0008');
-              },
-              onEnter: () {
-                _sendDirect('\r\n');
-              },
-              onSpace: () {
-                _sendDirect(' ');
-              },
-              onArrowUp: () {
-                _sendDirect('\x1B[A');
-              },
-              onArrowDown: () {
-                _sendDirect('\x1B[B');
-              },
-              onArrowLeft: () {
-                _sendDirect('\x1B[D');
-              },
-              onArrowRight: () {
-                _sendDirect('\x1B[C');
-              },
-              onEscape: () {
-                _sendDirect('\x1B');
-              },
+            Flexible(
+              child: CustomKeyboard(
+                onKeyPressed: (key) {
+                  _sendDirect(key);
+                },
+                onBackspace: () {
+                  _sendDirect('\u0008');
+                },
+                onEnter: () {
+                  _sendDirect('\r\n');
+                },
+                onSpace: () {
+                  _sendDirect(' ');
+                },
+                onArrowUp: () {
+                  _sendDirect('\x1B[A');
+                },
+                onArrowDown: () {
+                  _sendDirect('\x1B[B');
+                },
+                onArrowLeft: () {
+                  _sendDirect('\x1B[D');
+                },
+                onArrowRight: () {
+                  _sendDirect('\x1B[C');
+                },
+                onEscape: () {
+                  _sendDirect('\x1B');
+                },
+              ),
             ),
         ],
       ),
