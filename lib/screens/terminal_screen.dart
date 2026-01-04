@@ -533,6 +533,37 @@ class _TerminalScreenState extends State<TerminalScreen>
           return KeyEventResult.handled;
         }
 
+        // Tratamento específico para botões de navegação do Zebra MC33
+        // Seta para cima
+        if (event.isKeyPressed(LogicalKeyboardKey.arrowUp)) {
+          _sendDirect('\x1B[A');
+          return KeyEventResult.handled;
+        }
+        
+        // Seta para baixo
+        if (event.isKeyPressed(LogicalKeyboardKey.arrowDown)) {
+          _sendDirect('\x1B[B');
+          return KeyEventResult.handled;
+        }
+        
+        // Seta para direita
+        if (event.isKeyPressed(LogicalKeyboardKey.arrowRight)) {
+          _sendDirect('\x1B[C');
+          return KeyEventResult.handled;
+        }
+        
+        // Seta para esquerda
+        if (event.isKeyPressed(LogicalKeyboardKey.arrowLeft)) {
+          _sendDirect('\x1B[D');
+          return KeyEventResult.handled;
+        }
+        
+        // Tecla ESC (se disponível no dispositivo)
+        if (event.isKeyPressed(LogicalKeyboardKey.escape)) {
+          _sendDirect('\x1B');
+          return KeyEventResult.handled;
+        }
+
         // Processar caracteres normais
         String char = event.character ?? '';
         if (char.isNotEmpty && char != ' ') {
@@ -542,12 +573,10 @@ class _TerminalScreenState extends State<TerminalScreen>
           final invalidPatterns = [
             'Game',
             'Button',
-            'Arrow',
             'Shift',
             'Control',
             'Alt',
             'Meta',
-            'Escape',
             'Tab',
             'Caps',
             'Num',
@@ -572,10 +601,6 @@ class _TerminalScreenState extends State<TerminalScreen>
             'F12',
             'Go Back',
             'Right 1',
-            'Right',
-            'Left',
-            'Up',
-            'Down',
           ];
 
           final exactInvalidInputs = ['Game Button Right 1', 'Go Back'];
