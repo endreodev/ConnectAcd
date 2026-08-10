@@ -20,6 +20,15 @@
     <!-- WakeLock permission - Manter tela ativa -->
     <uses-permission android:name="android.permission.WAKE_LOCK" />
 
+    <!-- Package visibility (Android 11+): necessário para o url_launcher
+         conseguir resolver um navegador ao abrir o site da IBYT -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="https" />
+        </intent>
+    </queries>
+
     <application
         android:label="ConnectACD"
         android:name="${applicationName}"

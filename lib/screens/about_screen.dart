@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../services/license_service.dart';
 
 class AboutScreen extends StatefulWidget {
@@ -10,6 +11,8 @@ class AboutScreen extends StatefulWidget {
 }
 
 class _AboutScreenState extends State<AboutScreen> {
+  static const String _ibytWebsite = 'https://ibyt.com.br/';
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -86,10 +89,7 @@ class _AboutScreenState extends State<AboutScreen> {
                       ? Colors.green
                       : Colors.red,
                 ),
-                _buildInfoRow(
-                  'Expira em',
-                  '${LicenseService.expirationDate.day}/${LicenseService.expirationDate.month}/${LicenseService.expirationDate.year}',
-                ),
+                _buildInfoRow('Validade', LicenseService.validityPeriod),
                 if (LicenseService.isNearExpiration())
                   Container(
                     margin: const EdgeInsets.only(top: 8),
@@ -143,12 +143,8 @@ class _AboutScreenState extends State<AboutScreen> {
                 _buildContactRow(
                   icon: Icons.web,
                   label: 'Website',
-                  value: 'ibyt.com.br',
-                  onTap: () => _showContactDialog(
-                    'Website',
-                    'https://ibyt.com.br',
-                    'https://ibyt.com.br',
-                  ),
+                  value: _ibytWebsite,
+                  onTap: () => _openWebsite(),
                 ),
               ],
             ),
@@ -345,6 +341,25 @@ class _AboutScreenState extends State<AboutScreen> {
         ],
       ),
     );
+  }
+
+  /// Abre o site da IBYT no navegador do dispositivo.
+  /// Se nenhum navegador estiver disponível (comum em coletores),
+  /// cai no diálogo de cópia para o usuário anotar o endereço.
+  Future<void> _openWebsite() async {
+    try {
+      final opened = await launchUrl(
+        Uri.parse(_ibytWebsite),
+        mode: LaunchMode.externalApplication,
+      );
+      if (opened) return;
+    } catch (_) {
+      // Ignorado: tratado pelo fallback abaixo.
+    }
+
+    if (mounted) {
+      _showContactDialog('Website', _ibytWebsite, _ibytWebsite);
+    }
   }
 
   void _showContactDialog(String title, String content, String copyValue) {

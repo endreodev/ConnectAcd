@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../providers/connection_provider.dart';
 import '../services/connection_manager.dart';
+import '../services/license_service.dart';
 import '../models/telnet_connection.dart';
 import '../widgets/active_connections_dialog.dart';
 import 'add_connection_screen.dart';
@@ -21,7 +22,44 @@ class _HomeScreenState extends State<HomeScreen> {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       context.read<ConnectionProvider>().loadConnections();
+      _showRenewalWarningIfNeeded();
     });
+  }
+
+  /// Aviso discreto de renovação da licença, exibido uma única vez por
+  /// abertura do app quando faltam [LicenseService.renewalWarningDays] dias
+  /// ou menos para o vencimento. Não bloqueia o uso do app.
+  void _showRenewalWarningIfNeeded() {
+    if (!mounted || !LicenseService.isNearExpiration()) return;
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Row(
+          children: [
+            const Icon(Icons.schedule, color: Colors.white, size: 20),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                LicenseService.renewalWarningMessage,
+                style: const TextStyle(fontSize: 13),
+              ),
+            ),
+          ],
+        ),
+        backgroundColor: Colors.orange.shade800,
+        behavior: SnackBarBehavior.floating,
+        duration: const Duration(seconds: 8),
+        action: SnackBarAction(
+          label: 'Detalhes',
+          textColor: Colors.white,
+          onPressed: () {
+            Navigator.of(context).push(
+              MaterialPageRoute(builder: (context) => const AboutScreen()),
+            );
+          },
+        ),
+      ),
+    );
   }
 
   @override

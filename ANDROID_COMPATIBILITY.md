@@ -5,12 +5,12 @@
 ### 1. ✅ Versões de SDK Atualizadas
 ```kotlin
 minSdk = 24      // Android 7.0 (Nougat)
-targetSdk = 34   // Android 14 (Requerido pela Google Play Store)
+targetSdk = 36   // Android 16 (Requerido pela Google Play Store)
 compileSdk = 36  // Android 16 (Requerido pelas dependências androidx)
 ```
 
 **Benefícios:**
-- ✅ Compatível com Google Play Store (requer targetSdk 34+)
+- ✅ Compatível com Google Play Store (requer targetSdk 36+)
 - ✅ Suporte a Android 7.0 até Android 16
 - ✅ Acesso às APIs mais recentes do Android
 - ✅ Compatível com todas as dependências androidx modernas
@@ -97,7 +97,7 @@ android:requestLegacyExternalStorage="true"
 ## Google Play Store
 
 ### Requisitos Atendidos
-- ✅ targetSdk 34 (Android 14)
+- ✅ targetSdk 36 (Android 16)
 - ✅ Permissões modernas
 - ✅ 64-bit support (arm64-v8a)
 - ✅ App Bundle otimizado
@@ -145,7 +145,7 @@ final directory = await getExternalStorageDirectory();
 ## Problemas Conhecidos e Soluções
 
 ### 1. App não abre no Android 14+
-**Solução:** Já corrigido - targetSdk 34 implementado
+**Solução:** Já corrigido - targetSdk 36 implementado
 
 ### 2. Permissões negadas automaticamente
 **Solução:** Já corrigido - permissões removidas/limitadas
@@ -176,7 +176,7 @@ flutter build appbundle --release
 # Verificar targetSdk
 aapt dump badging build/app/outputs/apk/release/app-release.apk | Select-String "targetSdkVersion"
 
-# Deve mostrar: targetSdkVersion:'34'
+# Deve mostrar: targetSdkVersion:'36'
 ```
 
 ## Próximos Passos
@@ -188,6 +188,10 @@ aapt dump badging build/app/outputs/apk/release/app-release.apk | Select-String 
 5. ✅ Teste em produção
 
 ## Changelog
+
+### v1.6.7 (Build 120500000)
+- Atualizado targetSdk para 36 (Android 16) - exigência do Google Play
+- compileSdk mantido em 36
 
 ### v1.5.5 (Build 118500000)
 - Atualizado targetSdk para 34 (Android 14)
