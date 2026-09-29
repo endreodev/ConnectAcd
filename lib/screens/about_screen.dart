@@ -84,12 +84,20 @@ class _AboutScreenState extends State<AboutScreen> {
               children: [
                 _buildInfoRow(
                   'Status',
-                  LicenseService.isLicenseValid() ? 'Válida' : 'Expirada',
+                  LicenseService.statusLabel,
                   valueColor: LicenseService.isLicenseValid()
                       ? Colors.green
                       : Colors.red,
                 ),
                 _buildInfoRow('Validade', LicenseService.validityPeriod),
+                _buildContactRow(
+                  icon: Icons.vpn_key,
+                  label: 'Código de ativação',
+                  value: LicenseService.activationCode.isEmpty
+                      ? 'Informar código'
+                      : LicenseService.activationCode,
+                  onTap: _showActivationCodeDialog,
+                ),
                 if (LicenseService.isNearExpiration())
                   Container(
                     margin: const EdgeInsets.only(top: 8),
@@ -362,6 +370,24 @@ class _AboutScreenState extends State<AboutScreen> {
     }
   }
 
+  /// Pede o código de ativação e valida no servidor de licenças.
+  /// Ao validar, a vigência exibida nesta tela é atualizada.
+  Future<void> _showActivationCodeDialog() async {
+    final result = await showDialog<LicenseSyncResult>(
+      context: context,
+      builder: (context) => const _ActivationCodeDialog(),
+    );
+    if (result == null || !mounted) return;
+
+    setState(() {});
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(result.message),
+        backgroundColor: Theme.of(context).primaryColor,
+      ),
+    );
+  }
+
   void _showContactDialog(String title, String content, String copyValue) {
     showDialog(
       context: context,
@@ -406,6 +432,94 @@ class _AboutScreenState extends State<AboutScreen> {
           ],
         );
       },
+    );
+  }
+}
+
+/// Diálogo que recebe o código de ativação e consulta o servidor de licenças
+class _ActivationCodeDialog extends StatefulWidget {
+  const _ActivationCodeDialog();
+
+  @override
+  State<_ActivationCodeDialog> createState() => _ActivationCodeDialogState();
+}
+
+class _ActivationCodeDialogState extends State<_ActivationCodeDialog> {
+  final TextEditingController _controller = TextEditingController(
+    text: LicenseService.activationCode,
+  );
+  bool _loading = false;
+  String? _error;
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  Future<void> _validate() async {
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+
+    final result = await LicenseService.activate(_controller.text);
+    if (!mounted) return;
+
+    if (result.ok) {
+      Navigator.of(context).pop(result);
+    } else {
+      setState(() {
+        _loading = false;
+        _error = result.message;
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('Código de ativação'),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            'Informe o código fornecido pela IBYT para atualizar a vigência da licença.',
+            style: TextStyle(fontSize: 14, color: Colors.black54),
+          ),
+          const SizedBox(height: 16),
+          TextField(
+            controller: _controller,
+            enabled: !_loading,
+            autofocus: true,
+            textCapitalization: TextCapitalization.characters,
+            decoration: InputDecoration(
+              hintText: 'XXXX-XXXX',
+              border: const OutlineInputBorder(),
+              errorText: _error,
+              errorMaxLines: 3,
+            ),
+            onSubmitted: (_) => _validate(),
+          ),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: _loading ? null : () => Navigator.of(context).pop(),
+          child: const Text('Cancelar'),
+        ),
+        ElevatedButton(
+          onPressed: _loading ? null : _validate,
+          child: _loading
+              ? const SizedBox(
+                  width: 18,
+                  height: 18,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              : const Text('Validar'),
+        ),
+      ],
     );
   }
 }

@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'home_screen.dart';
 import '../services/license_service.dart';
-import 'license_activation_screen.dart';
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
@@ -41,8 +40,16 @@ class _SplashScreenState extends State<SplashScreen>
       _animationController.forward();
     });
 
+    // Carrega a licença salva e, só se for preciso, consulta o servidor.
+    // Roda em paralelo com a animação e não segura a abertura do app.
+    final licenseSync = LicenseService.syncValidity();
+
     // Navegar para a tela principal após 2.5 segundos (reduzido de 3)
-    Future.delayed(const Duration(milliseconds: 2500), () {
+    Future.delayed(const Duration(milliseconds: 2500), () async {
+      await Future.any([
+        licenseSync,
+        Future.delayed(const Duration(seconds: 1)),
+      ]);
       if (mounted) {
         _navigateToNextScreen();
       }
@@ -57,15 +64,8 @@ class _SplashScreenState extends State<SplashScreen>
       // Log do status da licença para debug
       LicenseService.logLicenseStatus();
 
-      // Verificar se a licença está válida
-      final isLicenseValid = LicenseService.isLicenseValid();
-
-      Widget nextScreen;
-      if (isLicenseValid) {
-        nextScreen = const HomeScreen();
-      } else {
-        nextScreen = const LicenseActivationScreen();
-      }
+      // A licença é cobrada só ao conectar em um servidor, não na abertura.
+      const Widget nextScreen = HomeScreen();
 
       // Verificar novamente se ainda está montado antes de navegar
       if (!mounted) return;

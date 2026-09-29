@@ -16,6 +16,12 @@ class _LicenseActivationScreenState extends State<LicenseActivationScreen>
   late Animation<double> _fadeAnimation;
   late Animation<Offset> _slideAnimation;
 
+  final TextEditingController _codeController = TextEditingController(
+    text: LicenseService.activationCode,
+  );
+  bool _loading = false;
+  String? _error;
+
   @override
   void initState() {
     super.initState();
@@ -43,7 +49,50 @@ class _LicenseActivationScreenState extends State<LicenseActivationScreen>
   @override
   void dispose() {
     _animationController.dispose();
+    _codeController.dispose();
     super.dispose();
+  }
+
+  String get _title {
+    if (LicenseService.activationCode.isEmpty || !LicenseService.isActivated) {
+      return 'Ativação Necessária';
+    }
+    return 'Licença ${LicenseService.statusLabel}';
+  }
+
+  String get _subtitle {
+    final expiration = LicenseService.expirationDate;
+    final days = LicenseService.getDaysUntilExpiration();
+    if (expiration != null && days != null && days < 0) {
+      return 'Sua licença do Connect Acd expirou em ${LicenseService.formatDate(expiration)}';
+    }
+    if (!LicenseService.isActivated) {
+      return 'Informe o código de ativação fornecido pela IBYT para liberar o Connect Acd';
+    }
+    return 'O uso do Connect Acd está bloqueado neste aparelho';
+  }
+
+  /// Valida o código no servidor e libera o app se a licença estiver ativa
+  Future<void> _activate() async {
+    FocusScope.of(context).unfocus();
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+
+    final result = await LicenseService.activate(_codeController.text);
+    if (!mounted) return;
+
+    // Volta para a tela que pediu a ativação, que segue com a conexão.
+    if (LicenseService.isLicenseValid()) {
+      Navigator.of(context).pop(true);
+      return;
+    }
+
+    setState(() {
+      _loading = false;
+      _error = result.message;
+    });
   }
 
   void _copyToClipboard(String text, String label) {
@@ -164,124 +213,186 @@ class _LicenseActivationScreenState extends State<LicenseActivationScreen>
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: const Color(0xFFF5F5F5),
+      appBar: AppBar(title: const Text('Licença')),
       body: SafeArea(
         child: FadeTransition(
           opacity: _fadeAnimation,
           child: SlideTransition(
             position: _slideAnimation,
-            child: Padding(
-              padding: const EdgeInsets.all(24.0),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  // Logo ou ícone principal
-                  Container(
-                    width: 120,
-                    height: 120,
-                    decoration: BoxDecoration(
-                      color: Colors.red.shade100,
-                      shape: BoxShape.circle,
+            child: Center(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.all(24.0),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    // Logo ou ícone principal
+                    Container(
+                      width: 120,
+                      height: 120,
+                      decoration: BoxDecoration(
+                        color: Colors.red.shade100,
+                        shape: BoxShape.circle,
+                      ),
+                      child: Icon(
+                        Icons.lock_outline,
+                        size: 60,
+                        color: Colors.red.shade600,
+                      ),
                     ),
-                    child: Icon(
-                      Icons.lock_outline,
-                      size: 60,
-                      color: Colors.red.shade600,
-                    ),
-                  ),
-                  const SizedBox(height: 40),
+                    const SizedBox(height: 40),
 
-                  // Título principal
-                  const Text(
-                    'Licença Expirada',
-                    style: TextStyle(
-                      fontSize: 32,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.black87,
+                    // Título principal
+                    Text(
+                      _title,
+                      style: const TextStyle(
+                        fontSize: 32,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.black87,
+                      ),
+                      textAlign: TextAlign.center,
                     ),
-                    textAlign: TextAlign.center,
-                  ),
-                  const SizedBox(height: 16),
+                    const SizedBox(height: 16),
 
-                  // Subtítulo
-                  Text(
-                    'Sua licença do Connect Acd expirou em ${LicenseService.formatDate(LicenseService.expirationDate)}',
-                    style: TextStyle(
-                      fontSize: 18,
-                      color: Colors.grey.shade600,
-                      height: 1.4,
+                    // Subtítulo
+                    Text(
+                      _subtitle,
+                      style: TextStyle(
+                        fontSize: 18,
+                        color: Colors.grey.shade600,
+                        height: 1.4,
+                      ),
+                      textAlign: TextAlign.center,
                     ),
-                    textAlign: TextAlign.center,
-                  ),
-                  const SizedBox(height: 40),
+                    const SizedBox(height: 40),
 
-                  // Card com informações
-                  Container(
-                    padding: const EdgeInsets.all(24),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(16),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.1),
-                          blurRadius: 10,
-                          offset: const Offset(0, 4),
-                        ),
-                      ],
-                    ),
-                    child: Column(
-                      children: [
-                        Icon(
-                          Icons.info_outline,
-                          size: 48,
-                          color: Colors.blue.shade600,
-                        ),
-                        const SizedBox(height: 16),
-                        const Text(
-                          'Para continuar utilizando o aplicativo, é necessário adquirir uma nova licença.',
-                          style: TextStyle(
-                            fontSize: 16,
-                            color: Colors.black87,
-                            height: 1.5,
+                    // Card com informações
+                    Container(
+                      padding: const EdgeInsets.all(24),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(16),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withValues(alpha: 0.1),
+                            blurRadius: 10,
+                            offset: const Offset(0, 4),
                           ),
-                          textAlign: TextAlign.center,
-                        ),
-                        const SizedBox(height: 24),
+                        ],
+                      ),
+                      child: Column(
+                        children: [
+                          Icon(
+                            Icons.info_outline,
+                            size: 48,
+                            color: Colors.blue.shade600,
+                          ),
+                          const SizedBox(height: 16),
+                          const Text(
+                            'Para continuar utilizando o aplicativo, informe o código de ativação ou entre em contato para adquirir uma licença.',
+                            style: TextStyle(
+                              fontSize: 16,
+                              color: Colors.black87,
+                              height: 1.5,
+                            ),
+                            textAlign: TextAlign.center,
+                          ),
+                          const SizedBox(height: 24),
 
-                        // Botão principal
-                        SizedBox(
-                          width: double.infinity,
-                          child: ElevatedButton.icon(
-                            onPressed: _showContactDialog,
-                            icon: const Icon(Icons.contact_support),
-                            label: const Text(
-                              'Entrar em Contato',
-                              style: TextStyle(
-                                fontSize: 16,
-                                fontWeight: FontWeight.w600,
+                          // Código de ativação
+                          TextField(
+                            controller: _codeController,
+                            enabled: !_loading,
+                            textAlign: TextAlign.center,
+                            textCapitalization: TextCapitalization.characters,
+                            style: const TextStyle(
+                              fontSize: 20,
+                              letterSpacing: 2,
+                              fontWeight: FontWeight.w600,
+                            ),
+                            decoration: InputDecoration(
+                              labelText: 'Código de ativação',
+                              hintText: 'XXXX-XXXX',
+                              border: const OutlineInputBorder(),
+                              errorText: _error,
+                              errorMaxLines: 3,
+                            ),
+                            onSubmitted: (_) => _activate(),
+                          ),
+                          const SizedBox(height: 16),
+                          SizedBox(
+                            width: double.infinity,
+                            child: ElevatedButton.icon(
+                              onPressed: _loading ? null : _activate,
+                              icon: _loading
+                                  ? const SizedBox(
+                                      width: 18,
+                                      height: 18,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                      ),
+                                    )
+                                  : const Icon(Icons.vpn_key),
+                              label: const Text(
+                                'Ativar',
+                                style: TextStyle(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                              style: ElevatedButton.styleFrom(
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: 16,
+                                ),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                                elevation: 3,
                               ),
                             ),
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: Colors.blue,
-                              foregroundColor: Colors.white,
-                              padding: const EdgeInsets.symmetric(vertical: 16),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(12),
+                          ),
+                          const SizedBox(height: 12),
+
+                          // Botão principal
+                          SizedBox(
+                            width: double.infinity,
+                            child: ElevatedButton.icon(
+                              onPressed: _showContactDialog,
+                              icon: const Icon(Icons.contact_support),
+                              label: const Text(
+                                'Entrar em Contato',
+                                style: TextStyle(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w600,
+                                ),
                               ),
-                              elevation: 3,
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: Colors.blue,
+                                foregroundColor: Colors.white,
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: 16,
+                                ),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                                elevation: 3,
+                              ),
                             ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 40),
+                    const SizedBox(height: 40),
 
-                  // Informações da empresa
-                  Text(
-                    '© ${DateTime.now().year} ${LicenseService.companyName}',
-                    style: TextStyle(fontSize: 14, color: Colors.grey.shade500),
-                  ),
-                ],
+                    // Informações da empresa
+                    Text(
+                      '© ${DateTime.now().year} ${LicenseService.companyName}',
+                      style: TextStyle(
+                        fontSize: 14,
+                        color: Colors.grey.shade500,
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),

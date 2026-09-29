@@ -8,6 +8,7 @@ import '../models/telnet_connection.dart';
 import '../widgets/active_connections_dialog.dart';
 import 'add_connection_screen.dart';
 import 'about_screen.dart';
+import 'license_activation_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -219,7 +220,34 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  void _connectToServer(TelnetConnection connection) {
+  /// Confere a licença antes de conectar. Se o aparelho não tiver licença
+  /// válida, tenta atualizar pelo servidor e, não conseguindo, abre a tela
+  /// de ativação. Retorna true quando a conexão pode seguir.
+  Future<bool> _ensureLicensed() async {
+    if (LicenseService.isLicenseValid()) return true;
+
+    // Só há o que consultar se já existe um código salvo.
+    if (LicenseService.activationCode.isNotEmpty) {
+      showDialog(
+        context: context,
+        barrierDismissible: false,
+        builder: (_) => const Center(child: CircularProgressIndicator()),
+      );
+      await LicenseService.syncValidity();
+      if (!mounted) return false;
+      Navigator.of(context).pop();
+      if (LicenseService.isLicenseValid()) return true;
+    }
+
+    final activated = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(builder: (_) => const LicenseActivationScreen()),
+    );
+    return activated == true && LicenseService.isLicenseValid();
+  }
+
+  Future<void> _connectToServer(TelnetConnection connection) async {
+    if (!await _ensureLicensed() || !mounted) return;
+
     context.read<ConnectionProvider>().updateLastConnected(connection.id);
     Navigator.push(
       context,
