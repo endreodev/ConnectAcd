@@ -17,6 +17,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # Fixa o JDK 17: o runner passou a usar Java 25 por padrao, e o
+      # Kotlin Gradle Plugin 2.1.0 falha ao ler a versao ("25.0.5.1").
+      - uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
       - uses: subosito/flutter-action@v2
         with:
           flutter-version: '3.35.2'
