@@ -6,119 +6,83 @@ class SocketConfig {
   /// Tempo limite para conexão
   static const Duration connectionTimeout = Duration(seconds: 30);
 
-  /// Habilita TCP keep-alive em um socket Dart padrão
+  // Números das opções no Linux/Android (mesmo kernel).
+  static const int _soKeepAlive = 9;
+  static const int _tcpKeepIdle = 4;
+  static const int _tcpKeepIntvl = 5;
+  static const int _tcpKeepCnt = 6;
+  static const int _tcpKeepAliveMacOS = 0x10;
+
+  /// Primeira sonda após 5 min sem tráfego.
+  static const int keepAliveIdleSeconds = 300;
+
+  /// Intervalo entre sondas.
+  static const int keepAliveIntervalSeconds = 60;
+
+  /// Sondas sem resposta antes de considerar a conexão morta.
+  static const int keepAliveProbes = 3;
+
+  /// Opções de keep-alive para o sistema [os] (valor de
+  /// `Platform.operatingSystem`). Separado de [enableKeepAlive] para poder ser
+  /// testado sem aparelho.
+  ///
+  /// O Android usa as opções do Linux: `Platform.isLinux` é falso no Android,
+  /// e por isso o keep-alive nunca era ativado no coletor (issue #2).
+  static List<RawSocketOption> keepAliveOptions(String os) {
+    switch (os) {
+      case 'android':
+      case 'linux':
+      case 'windows':
+        return [
+          RawSocketOption.fromInt(RawSocketOption.levelSocket, _soKeepAlive, 1),
+          RawSocketOption.fromInt(
+            RawSocketOption.levelTcp,
+            _tcpKeepIdle,
+            keepAliveIdleSeconds,
+          ),
+          RawSocketOption.fromInt(
+            RawSocketOption.levelTcp,
+            _tcpKeepIntvl,
+            keepAliveIntervalSeconds,
+          ),
+          RawSocketOption.fromInt(
+            RawSocketOption.levelTcp,
+            _tcpKeepCnt,
+            keepAliveProbes,
+          ),
+        ];
+      case 'macos':
+        return [
+          RawSocketOption.fromInt(RawSocketOption.levelSocket, _soKeepAlive, 1),
+          RawSocketOption.fromInt(
+            RawSocketOption.levelTcp,
+            _tcpKeepAliveMacOS,
+            keepAliveIdleSeconds,
+          ),
+        ];
+      default:
+        return const [];
+    }
+  }
+
+  /// Desliga o algoritmo de Nagle e ativa o TCP keep-alive no [socket].
+  /// Uma opção que falhar é registrada no log e não impede as demais nem a
+  /// conexão.
   static void enableKeepAlive(Socket socket) {
     try {
-      // Disable Nagle's algorithm for better responsiveness
       socket.setOption(SocketOption.tcpNoDelay, true);
-
-      // Enable keep-alive based on platform
-      if (Platform.isWindows) {
-        _enableWindowsKeepAlive(socket);
-      } else if (Platform.isLinux || Platform.isMacOS) {
-        _enableUnixKeepAlive(socket);
-      }
     } catch (e) {
-      debugPrint('Warning: Could not configure socket options: $e');
+      debugPrint('Warning: Could not set tcpNoDelay: $e');
     }
-  }
 
-  /// Configurações específicas para Windows
-  static void _enableWindowsKeepAlive(Socket socket) {
-    try {
-      // SO_KEEPALIVE = 9
-      socket.setRawOption(
-        RawSocketOption.fromInt(
-          RawSocketOption.levelSocket,
-          9, // SO_KEEPALIVE
-          1,
-        ),
-      );
-
-      // TCP_KEEPIDLE (time before sending keep-alive probes)
-      socket.setRawOption(
-        RawSocketOption.fromInt(
-          RawSocketOption.levelTcp,
-          4, // TCP_KEEPIDLE
-          300, // 5 minutes
-        ),
-      );
-
-      // TCP_KEEPINTVL (interval between keep-alive probes)
-      socket.setRawOption(
-        RawSocketOption.fromInt(
-          RawSocketOption.levelTcp,
-          5, // TCP_KEEPINTVL
-          60, // 1 minute
-        ),
-      );
-
-      // TCP_KEEPCNT (number of keep-alive probes before declaring dead)
-      socket.setRawOption(
-        RawSocketOption.fromInt(
-          RawSocketOption.levelTcp,
-          6, // TCP_KEEPCNT
-          3, // 3 probes
-        ),
-      );
-    } catch (e) {
-      debugPrint('Windows keep-alive configuration failed: $e');
-    }
-  }
-
-  /// Configurações específicas para Unix/Linux/MacOS
-  static void _enableUnixKeepAlive(Socket socket) {
-    try {
-      // SO_KEEPALIVE = 9
-      socket.setRawOption(
-        RawSocketOption.fromInt(
-          RawSocketOption.levelSocket,
-          9, // SO_KEEPALIVE
-          1,
-        ),
-      );
-
-      if (Platform.isLinux) {
-        // Linux-specific TCP keep-alive settings
-        // TCP_KEEPIDLE
-        socket.setRawOption(
-          RawSocketOption.fromInt(
-            RawSocketOption.levelTcp,
-            4, // TCP_KEEPIDLE
-            300, // 5 minutes
-          ),
-        );
-
-        // TCP_KEEPINTVL
-        socket.setRawOption(
-          RawSocketOption.fromInt(
-            RawSocketOption.levelTcp,
-            5, // TCP_KEEPINTVL
-            60, // 1 minute
-          ),
-        );
-
-        // TCP_KEEPCNT
-        socket.setRawOption(
-          RawSocketOption.fromInt(
-            RawSocketOption.levelTcp,
-            6, // TCP_KEEPCNT
-            3, // 3 probes
-          ),
-        );
-      } else if (Platform.isMacOS) {
-        // macOS-specific TCP keep-alive settings
-        // TCP_KEEPALIVE (same as TCP_KEEPIDLE on macOS)
-        socket.setRawOption(
-          RawSocketOption.fromInt(
-            RawSocketOption.levelTcp,
-            0x10, // TCP_KEEPALIVE on macOS
-            300, // 5 minutes
-          ),
+    for (final option in keepAliveOptions(Platform.operatingSystem)) {
+      try {
+        socket.setRawOption(option);
+      } catch (e) {
+        debugPrint(
+          'Keep-alive: falha na opção ${option.level}/${option.option}: $e',
         );
       }
-    } catch (e) {
-      debugPrint('Unix keep-alive configuration failed: $e');
     }
   }
 

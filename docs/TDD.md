@@ -69,7 +69,7 @@ Operadores de armazém usam coletores Zebra para trabalhar nas telas do **TOTVS 
    - Há código salvo mas a licença não é válida: consulta o servidor (`syncValidity`) com um indicador de carregamento.
    - Continua inválida: abre `LicenseActivationScreen`. Só segue se a ativação der certo.
 2. Atualiza `lastConnected` e abre a `TerminalScreen`.
-3. `TelnetService.connect()` valida host e porta, abre o socket (timeout de **10 s**), aplica as opções de socket e cria o `TelnetProtocol`.
+3. `TelnetService.connect()` valida host e porta, abre o socket (timeout de **10 s**), aplica as opções de socket e cria o `TelnetProtocol`. Opções de socket (`SocketConfig`): `tcpNoDelay`, buffers de 64 KB e **TCP keep-alive** com primeira sonda após 300 s parado, sondas a cada 60 s e conexão dada como morta após 3 sondas sem resposta. No Android são usadas as opções do Linux (`SocketConfig.keepAliveOptions`, issue #2).
 4. Se houver usuário, envia `usuario\r\n`. Se houver senha, espera **500 ms** e envia `senha\r\n`. Os dois passam por `TelnetProtocol.encode`.
 
 ### 3.3 App vai para segundo plano
@@ -190,23 +190,23 @@ Efeito colateral aceito: em release, erros não tratados não derrubam o app, ma
 
 | Arquivo | Cobre |
 |---|---|
+| `test/socket_config_test.dart` | Opções de keep-alive por sistema (Android usa as do Linux) |
 | `test/telnet_protocol_test.dart` | Separação de IAC (inclusive partido entre pacotes), negociação de opções, `IAC IAC`, Windows-1252 nos dois sentidos |
 | `test/license_service_test.dart` | Regras da seção 7.3 com servidor e relógio simulados |
 
 Rodar: `flutter test`. Testes manuais do scanner estão no [README, seção 6](../README.md#6-scanner-zebra-datawedge-teste-e-diagnóstico).
 
-Lacunas: não há testes de widget/integração nem de `DatabaseService`, `ConnectionManager` e `TerminalScreen`.
+Lacunas: não há testes de integração nem de `DatabaseService`, `ConnectionManager` e `TerminalScreen`.
 
 ## 12. Pendências e riscos conhecidos
 
 | # | Item | Impacto | Onde |
 |---|---|---|---|
-| 1 | **Keep-alive TCP não é ativado no Android.** `SocketConfig.enableKeepAlive` só configura keep-alive em Windows, Linux e macOS; no Android `Platform.isLinux` é falso, então só o `tcpNoDelay` é aplicado. | Conexões ociosas podem cair por NAT/firewall sem detecção. | `lib/services/socket_config.dart` |
-| 2 | **Link da política de privacidade quebrado na tela Sobre.** Aponta para `https://ibyt.com.br/connect_baaggio_acd/privacy.php?v=1`, que retorna 404. O correto é `https://ibyt.com.br/connectacd/privacy_policy.html`. | Usuário não acessa a política pelo app; risco na revisão do Google Play. | `lib/screens/about_screen.dart` |
-| 3 | `DataWedgeTestService` / `DataWedgeValidationScreen` usam o canal `com.ibyt.connect_acd/scanner`, que o `MainActivity` não registra. As chamadas falham em silêncio. | Tela de diagnóstico não funciona. | `lib/services/datawedge_test_service.dart` |
-| 4 | `SocketConfig.connectionTimeout` (30 s) não é usado; o timeout real de conexão é 10 s, fixo no `TelnetService`. | Confusão na manutenção. | `socket_config.dart`, `telnet_service.dart` |
-| 5 | Código e esquema legados de SSH (`connectionType`, `privateKey`, `usePrivateKey`) e caminho de SharedPreferences para web no `DatabaseService`. | Código morto. | `database_service.dart` |
-| 6 | O keystore de produção em base64 já esteve commitado num `.md` (removido na reorganização da documentação, mas continua no histórico do git). | Exposição do keystore (protegido por senha). | Histórico do git |
+| 1 | **Link da política de privacidade quebrado na tela Sobre.** Aponta para `https://ibyt.com.br/connect_baaggio_acd/privacy.php?v=1`, que retorna 404. O correto é `https://ibyt.com.br/connectacd/privacy_policy.html`. | Usuário não acessa a política pelo app; risco na revisão do Google Play. | `lib/screens/about_screen.dart` |
+| 2 | `DataWedgeTestService` / `DataWedgeValidationScreen` usam o canal `com.ibyt.connect_acd/scanner`, que o `MainActivity` não registra. As chamadas falham em silêncio. | Tela de diagnóstico não funciona. | `lib/services/datawedge_test_service.dart` |
+| 3 | `SocketConfig.connectionTimeout` (30 s) não é usado; o timeout real de conexão é 10 s, fixo no `TelnetService`. | Confusão na manutenção. | `socket_config.dart`, `telnet_service.dart` |
+| 4 | Código e esquema legados de SSH (`connectionType`, `privateKey`, `usePrivateKey`) e caminho de SharedPreferences para web no `DatabaseService`. | Código morto. | `database_service.dart` |
+| 5 | O keystore de produção em base64 já esteve commitado num `.md` (removido na reorganização da documentação, mas continua no histórico do git). | Exposição do keystore (protegido por senha). | Histórico do git |
 
 ## 13. Decisões registradas
 
