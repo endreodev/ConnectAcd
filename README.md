@@ -118,9 +118,10 @@ Vale para **todo** pedido de mudança, inclusive quando quem implementa é o Cla
 4. **Implementação**, `flutter analyze --no-fatal-infos` e `flutter test` verdes.
 5. **Documentação** atualizada (`docs/TDD.md` e, se preciso, este README).
 6. **Merge na `release`** → o CI gera o **app DEV** na pré-release [`dev`](https://github.com/endreodev/ConnectAcd/releases/tag/dev).
-7. **Teste no coletor** seguindo o plano da issue. O app DEV ("ConnectACD DEV", pacote `com.ibyt.connect_acd.dev`) instala **ao lado** do app de produção, com perfil próprio no DataWedge.
-8. **Aprovação** do responsável. Reprovado: volta ao passo 2 com nova branch.
-9. **Produção**: sobe a versão no `pubspec.yaml`, PR/merge `release` → `main`, o CI gera a release `v<versão>`, as issues são fechadas e o AAB vai para o Google Play (seção 5).
+7. **APK de teste enviado ao responsável** (o mesmo app DEV, gerado localmente e entregue pelo WhatsApp quando o pedido veio por lá). Pode ser feito por um agente em segundo plano; o merge para produção só ocorre depois do aviso de aprovação.
+8. **Teste no coletor** seguindo o plano da issue. O app DEV ("ConnectACD DEV", pacote `com.ibyt.connect_acd.dev`) instala **ao lado** do app de produção, com perfil próprio no DataWedge.
+9. **Aprovação** do responsável. Reprovado: volta ao passo 2 com nova branch.
+10. **Produção**: sobe a versão no `pubspec.yaml`, PR/merge `release` → `main`, o CI gera a release `v<versão>`, as issues são fechadas e o AAB vai para o Google Play (seção 5).
 
 ### Pipelines
 
