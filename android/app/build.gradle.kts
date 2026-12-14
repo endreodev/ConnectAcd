@@ -79,6 +79,18 @@ android {
         
         // Configurações específicas para App Bundle no Google Play
         manifestPlaceholders["appName"] = "@string/app_name"
+        manifestPlaceholders["appLabel"] = "ConnectACD"
+
+        // Build de DESENVOLVIMENTO (app DEV para teste, issue #4).
+        // Ligado pela variavel CONNECTACD_DEV_BUILD=true (workflow dev.yml).
+        // Gera outro pacote (com.ibyt.connect_acd.dev) para instalar ao lado
+        // do app de producao no mesmo coletor.
+        if (System.getenv("CONNECTACD_DEV_BUILD") == "true") {
+            applicationIdSuffix = ".dev"
+            versionNameSuffix = "-dev"
+            manifestPlaceholders["appLabel"] = "ConnectACD DEV"
+            println("🧪 Build de DESENVOLVIMENTO: com.ibyt.connect_acd.dev")
+        }
     }
 
     buildTypes {

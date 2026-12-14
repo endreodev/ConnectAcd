@@ -14,6 +14,7 @@ Esta é a página única de documentação do projeto. O desenho técnico (arqui
 2. [Estrutura do projeto](#2-estrutura-do-projeto)
 3. [Desenvolvimento](#3-desenvolvimento)
 4. [Build, assinatura e CI/CD](#4-build-assinatura-e-cicd)
+   - [Fluxo de trabalho: issue → release → app DEV → aprovação → produção](#fluxo-de-trabalho-issue--release--app-dev--aprovação--produção)
 5. [Publicação no Google Play](#5-publicação-no-google-play)
 6. [Scanner Zebra (DataWedge): teste e diagnóstico](#6-scanner-zebra-datawedge-teste-e-diagnóstico)
 7. [Compatibilidade Android](#7-compatibilidade-android)
@@ -64,6 +65,9 @@ lib/
 android/app/src/main/kotlin/com/ibyt/connect_acd/MainActivity.kt  # Integração nativa com o DataWedge
 test/                                 # Testes de licença e do protocolo Telnet
 docs/TDD.md                           # Technical Design Document
+.github/ISSUE_TEMPLATE/               # Formato padrão de issue (bug e melhoria)
+.github/workflows/dev.yml             # App DEV (push na release)
+.github/workflows/dart.yml            # Produção (push na main)
 ```
 
 Principais dependências: `xterm`, `provider`, `sqflite`, `shared_preferences`, `http`, `uuid`, `wakelock_plus`, `permission_handler`, `url_launcher`, `flutter_datawedge`.
@@ -96,14 +100,48 @@ Convenções:
 
 `version:` no `pubspec.yaml` segue o formato `nome+build` (ex.: `1.6.9+120700000`). O `build` vira o `versionCode` do Android e **precisa ser maior a cada envio ao Google Play**. Nunca reutilize um `versionCode` já enviado.
 
-### Pipeline (`.github/workflows/dart.yml`)
+### Branches
 
-Roda em todo push e pull request para a `main`:
+| Branch | Papel |
+|---|---|
+| `main` | **Produção.** Só recebe a `release` aprovada. Nunca recebe push direto. |
+| `release` | **Homologação.** Junta as correções para teste e gera o app DEV. |
+| `issue/<número>-<resumo>` | Trabalho de uma issue. Sai da `release` e volta para ela. |
 
-1. **build-android** (ubuntu, environment `app`): instala o JDK 17 e o Flutter 3.35.2, monta o keystore a partir dos secrets, gera o APK e o AAB e publica APK, AAB e `mapping.txt` como artefatos.
+### Fluxo de trabalho: issue → release → app DEV → aprovação → produção
+
+Vale para **todo** pedido de mudança, inclusive quando quem implementa é o Claude (as regras detalhadas estão no [CLAUDE.md](CLAUDE.md)).
+
+1. **Issue no GitHub** no formato padrão (`.github/ISSUE_TEMPLATE/bug.md` ou `melhoria.md`): problema, causa, solução, critérios de aceite e plano de testes. Uma issue por problema.
+2. **Branch** `issue/<número>-<resumo>` criada a partir da `release`.
+3. **Teste automatizado primeiro**: reproduz o bug (falha antes da correção) ou descreve o comportamento novo.
+4. **Implementação**, `flutter analyze --no-fatal-infos` e `flutter test` verdes.
+5. **Documentação** atualizada (`docs/TDD.md` e, se preciso, este README).
+6. **Merge na `release`** → o CI gera o **app DEV** na pré-release [`dev`](https://github.com/endreodev/ConnectAcd/releases/tag/dev).
+7. **Teste no coletor** seguindo o plano da issue. O app DEV ("ConnectACD DEV", pacote `com.ibyt.connect_acd.dev`) instala **ao lado** do app de produção, com perfil próprio no DataWedge.
+8. **Aprovação** do responsável. Reprovado: volta ao passo 2 com nova branch.
+9. **Produção**: sobe a versão no `pubspec.yaml`, PR/merge `release` → `main`, o CI gera a release `v<versão>`, as issues são fechadas e o AAB vai para o Google Play (seção 5).
+
+### Pipelines
+
+**App DEV, `.github/workflows/dev.yml`** (todo push na `release`): JDK 17 + Flutter 3.35.2 → `flutter analyze --no-fatal-infos` → `flutter test` → APK com `CONNECTACD_DEV_BUILD=true` → recria a pré-release `dev` com o arquivo `ConnectACD-DEV-<versão>-<commit>.apk`.
+
+**Produção, `.github/workflows/dart.yml`** (push e pull request para a `main`):
+
+1. **build-android** (ubuntu, environment `app`): JDK 17 + Flutter 3.35.2, análise e testes, keystore a partir dos secrets, APK e AAB, artefatos com APK, AAB e `mapping.txt`.
 2. **release** (só em push na `main`): apaga e recria a release e a tag `v<versão>` com APK, AAB e `mapping.txt`.
 
-> Se você der push sem subir a versão, a release daquela versão é **sobrescrita**.
+> Se a `main` receber push sem subir a versão, a release daquela versão é **sobrescrita**.
+
+O que muda no app DEV (`android/app/build.gradle.kts`, ativado por `CONNECTACD_DEV_BUILD=true`):
+
+| | Produção | DEV |
+|---|---|---|
+| Pacote | `com.ibyt.connect_acd` | `com.ibyt.connect_acd.dev` |
+| Nome no aparelho | ConnectACD | ConnectACD DEV |
+| Versão | `1.6.10` | `1.6.10-dev` |
+| Perfil DataWedge | `ConnectAcdProfile` | `ConnectAcdDevProfile` |
+| Ação do scan | `com.ibyt.connect_acd.SCAN` | `com.ibyt.connect_acd.dev.SCAN` |
 
 ### Assinatura de produção
 
@@ -167,7 +205,7 @@ Erros comuns do Play Console:
 
 ## 6. Scanner Zebra (DataWedge): teste e diagnóstico
 
-Como funciona: ao abrir, o `MainActivity` cria e configura o perfil **ConnectacdProfile** no DataWedge (saída por intent em broadcast com a ação `com.ibyt.connect_acd.SCAN`, saída por teclado desligada) e repassa cada leitura ao Flutter pelo canal `com.symbol.datawedge.api`.
+Como funciona: ao abrir, o `MainActivity` cria e configura o perfil **ConnectAcdProfile** no DataWedge (saída por intent em broadcast com a ação `com.ibyt.connect_acd.SCAN`, saída por teclado desligada; no app DEV, `ConnectAcdDevProfile` e `com.ibyt.connect_acd.dev.SCAN`) e repassa cada leitura ao Flutter pelo canal `com.symbol.datawedge.api`.
 
 Teste no aparelho:
 
@@ -186,11 +224,11 @@ Simular uma leitura sem o scanner:
 adb shell am broadcast -a com.ibyt.connect_acd.SCAN --es com.symbol.datawedge.data_string "TESTE123"
 ```
 
-Se `TESTE123` aparecer no terminal, o app está certo e o problema está na configuração do DataWedge.
+No app DEV, use a ação `com.ibyt.connect_acd.dev.SCAN`. Se `TESTE123` aparecer no terminal, o app está certo e o problema está na configuração do DataWedge.
 
 Se a leitura não chega:
 1. Teste o scanner em outro app (Notas, por exemplo). Se não funcionar lá, o problema é o scanner ou o DataWedge.
-2. No app **DataWedge**, abra o perfil **ConnectacdProfile** e confira: perfil ativo; app associado `com.ibyt.connect_acd`; Barcode Input ligado; Intent Output ligado com a ação `com.ibyt.connect_acd.SCAN` e entrega por Broadcast; Keystroke Output desligado.
+2. No app **DataWedge**, abra o perfil **ConnectAcdProfile** e confira: perfil ativo; app associado `com.ibyt.connect_acd`; Barcode Input ligado; Intent Output ligado com a ação `com.ibyt.connect_acd.SCAN` e entrega por Broadcast; Keystroke Output desligado.
 3. Se estiver errado, apague o perfil, feche o ConnectACD e abra de novo: o perfil é recriado.
 
 Para suporte, envie: modelo do aparelho, versão do Android, versão do DataWedge, log filtrado (`adb logcat | grep -E "DATAWEDGE|DataWedge|flutter" > logs.txt`) e print do perfil.

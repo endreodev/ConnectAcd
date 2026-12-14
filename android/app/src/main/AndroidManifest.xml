@@ -30,7 +30,7 @@
     </queries>
 
     <application
-        android:label="ConnectACD"
+        android:label="${appLabel}"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher"
         android:usesCleartextTraffic="true"
@@ -63,7 +63,7 @@
 
             <!-- DataWedge intent filters -->
             <intent-filter>
-                <action android:name="com.ibyt.connect_acd.SCAN" />
+                <action android:name="${applicationId}.SCAN" />
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
             <intent-filter>

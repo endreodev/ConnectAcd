@@ -32,6 +32,12 @@ jobs:
       - name: Flutter Pub Get
         run: flutter pub get
 
+      - name: Análise estática
+        run: flutter analyze --no-fatal-infos
+
+      - name: Testes
+        run: flutter test
+
       # Configurar keystore para assinatura de produção
       - name: Setup Android keystore
         env:
