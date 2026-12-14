@@ -3,8 +3,8 @@
 | | |
 |---|---|
 | **Produto** | ConnectACD, cliente Telnet Android para coletores Zebra |
-| **Versão do app** | 1.6.9 (build 120700000) |
-| **Atualizado em** | 13/12/2026 |
+| **Versão do app** | 1.6.10 (build 120800000) |
+| **Atualizado em** | 14/12/2026 |
 | **Responsável** | IBYT Software Ltda. |
 
 Documento de referência técnica: o que o sistema faz, como está construído, por que as decisões foram tomadas e quais regras não podem ser quebradas. Para instalação, build e publicação, veja o [README](../README.md).

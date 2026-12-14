@@ -261,6 +261,7 @@ Aparelhos de referência: Zebra TC21/TC26 (Android 10+) e TC52/TC57 (Android 11+
 
 | Versão | Principais mudanças |
 |---|---|
+| 1.6.10 | TCP keep-alive ativo no Android (#2); link da Política de Privacidade e Termos corrigido (#3); fluxo com branch `release` e app DEV (#4). |
 | 1.6.9 | Protocolo Telnet (IAC) e Windows-1252 para o Protheus; CI com JDK 17; projeto passa a ser somente Android. |
 | 1.6.8 | Licença por código de ativação validada no servidor. |
 | 1.6.7 | `targetSdk 36` (Android 16), vigência da licença e aviso de renovação. |
