@@ -71,6 +71,8 @@ Operadores de armazém usam coletores Zebra para trabalhar nas telas do **TOTVS 
 2. Atualiza `lastConnected` e abre a `TerminalScreen`.
 3. `TelnetService.connect()` valida host e porta, abre o socket (timeout de **10 s**), aplica as opções de socket e cria o `TelnetProtocol`. Opções de socket (`SocketConfig`): `tcpNoDelay`, buffers de 64 KB e **TCP keep-alive** com primeira sonda após 300 s parado, sondas a cada 60 s e conexão dada como morta após 3 sondas sem resposta. No Android são usadas as opções do Linux (`SocketConfig.keepAliveOptions`, issue #2).
 4. Se houver usuário, envia `usuario\r\n`. Se houver senha, espera **500 ms** e envia `senha\r\n`. Os dois passam por `TelnetProtocol.encode`.
+5. **Detecção de queda (issue #5).** O `TelnetService` é o único a escutar o socket e tem um *watchdog*: se **nenhum byte** chegar do servidor por **15 s** (`inactivityTimeout`), a conexão é dada como morta. O Protheus manda `IAC AYT` várias vezes por segundo, então o silêncio indica conexão meio-aberta (ex.: queda de Wi-Fi), que o TCP demora minutos para notar. Qualquer byte recebido (mesmo só comandos IAC, que não geram texto) reinicia o relógio. Servidor que fecha, erro de socket e falha de envio têm o mesmo tratamento. O serviço destrói o socket e emite **uma única vez** em `onConnectionLost`; `disconnect()` manual não emite.
+6. Ao receber a queda, a `TerminalScreen` escreve `[Conexão perdida]`, remove a sessão do `ConnectionManager`, esconde o teclado próprio e mostra a faixa vermelha **"Conexão perdida"** com o botão **Reconectar**. O botão descarta o serviço antigo, limpa o terminal e conecta de novo (volta ao login do Protheus; a sessão antiga se perde).
 
 ### 3.3 App vai para segundo plano
 `ConnectAcdApp` observa o ciclo de vida. Em `AppLifecycleState.paused`, chama `ConnectionManager.disconnectAllConnections()`: **todas as sessões caem ao minimizar**. É intencional; o operador reconecta ao voltar.
@@ -193,6 +195,7 @@ Efeito colateral aceito: em release, erros não tratados não derrubam o app, ma
 |---|---|
 | `test/about_screen_test.dart` | URL da política de privacidade/termos e ausência da URL antiga (404) |
 | `test/socket_config_test.dart` | Opções de keep-alive por sistema (Android usa as do Linux) |
+| `test/telnet_service_test.dart` | Detecção de queda: silêncio, servidor que fecha (notifica uma vez), IAC contínuo mantém viva, `disconnect` manual não notifica |
 | `test/telnet_protocol_test.dart` | Separação de IAC (inclusive partido entre pacotes), negociação de opções, `IAC IAC`, Windows-1252 nos dois sentidos |
 | `test/license_service_test.dart` | Regras da seção 7.3 com servidor e relógio simulados |
 
@@ -207,6 +210,7 @@ Lacunas: não há testes de integração nem de `DatabaseService`, `ConnectionMa
 | 1 | `DataWedgeTestService` / `DataWedgeValidationScreen` usam o canal `com.ibyt.connect_acd/scanner`, que o `MainActivity` não registra. As chamadas falham em silêncio. | Tela de diagnóstico não funciona. | `lib/services/datawedge_test_service.dart` |
 | 2 | `SocketConfig.connectionTimeout` (30 s) não é usado; o timeout real de conexão é 10 s, fixo no `TelnetService`. | Confusão na manutenção. | `socket_config.dart`, `telnet_service.dart` |
 | 3 | Código e esquema legados de SSH (`connectionType`, `privateKey`, `usePrivateKey`) e caminho de SharedPreferences para web no `DatabaseService`. | Código morto. | `database_service.dart` |
+| 5 | Ao tocar no terminal o teclado nativo do Android às vezes abre junto com o teclado próprio (visto em vídeo de campo, issue #5). Não alterado por risco no foco/DataWedge. | Teclado duplicado na tela. | `terminal_screen.dart` |
 | 4 | O keystore de produção em base64 já esteve commitado num `.md` (removido na reorganização da documentação, mas continua no histórico do git). | Exposição do keystore (protegido por senha). | Histórico do git |
 
 ## 13. Decisões registradas
@@ -219,6 +223,7 @@ Lacunas: não há testes de integração nem de `DatabaseService`, `ConnectionMa
 | Falha do servidor não invalida licença | Instabilidade da IBYT não pode parar a operação do cliente. |
 | Teclado próprio no lugar do teclado do sistema | Mantém o foco no terminal para as leituras do scanner e dá acesso direto a setas e Esc, usados nas telas do Protheus. |
 | Perfil do DataWedge criado pelo app | Elimina configuração manual em cada coletor. |
+| Watchdog de 15 s sem bytes para dar a conexão por perdida (issue #5) | O keep-alive do TCP leva minutos; o AYT do Protheus chega várias vezes por segundo, então 15 s de silêncio já é queda de verdade. |
 | Somente Android | Os coletores Zebra são Android; manter outras plataformas só custava build e manutenção. |
 | JDK 17 fixado no CI | O runner passou a usar JDK 25, incompatível com o Kotlin 2.1.0 do projeto. |
 | Homologação pela branch `release` com app DEV (issue #4) | Nada vai para produção sem teste no coletor e aprovação do responsável. |

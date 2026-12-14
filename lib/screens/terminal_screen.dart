@@ -24,6 +24,9 @@ class _TerminalScreenState extends State<TerminalScreen>
   TelnetService? _telnetService;
   bool _isConnecting = true;
   bool _isConnected = false;
+  bool _connectionLost = false;
+  StreamSubscription<String>? _outputSub;
+  StreamSubscription<void>? _lostSub;
   String? _error;
   late ConnectionManager _connectionManager;
   late FocusNode _focusNode;
@@ -177,6 +180,7 @@ class _TerminalScreenState extends State<TerminalScreen>
   Future<void> _connect() async {
     setState(() {
       _isConnecting = true;
+      _connectionLost = false;
       _error = null;
     });
 
@@ -192,6 +196,7 @@ class _TerminalScreenState extends State<TerminalScreen>
         _error = e.toString();
         _isConnecting = false;
         _isConnected = false;
+        _connectionLost = true;
       });
       _terminal.write('\r\nErro ao conectar: $e\r\n');
     }
@@ -213,20 +218,17 @@ class _TerminalScreenState extends State<TerminalScreen>
       widget.connection,
     );
 
-    _telnetService!.outputStream.listen(
+    _outputSub = _telnetService!.outputStream.listen(
       (data) {
         _terminal.write(data);
       },
-      onDone: () {
-        if (mounted) {
-          _terminal.write('\r\nSessão finalizada.\r\n');
-          setState(() => _isConnected = false);
-          _connectionManager.removeActiveConnection(widget.connection.id);
-        }
-      },
+      onDone: _onConnectionLost,
       onError: (err) {
         _terminal.write('\r\nErro: $err\r\n');
       },
+    );
+    _lostSub = _telnetService!.onConnectionLost.listen(
+      (_) => _onConnectionLost(),
     );
 
     // Configurar onOutput do terminal para processar saída
@@ -252,6 +254,31 @@ class _TerminalScreenState extends State<TerminalScreen>
         _focusNode.requestFocus();
       }
     });
+  }
+
+  /// Chamado quando a conexão cai sem o usuário pedir (servidor fechou, rede
+  /// caiu ou o servidor ficou em silêncio). Idempotente.
+  void _onConnectionLost() {
+    if (!mounted || !_isConnected) return;
+    _terminal.write('\r\n[Conexão perdida]\r\n');
+    _connectionManager.removeActiveConnection(widget.connection.id);
+    setState(() {
+      _isConnected = false;
+      _connectionLost = true;
+    });
+  }
+
+  /// Descarta a sessão antiga e conecta de novo (volta ao login do Protheus).
+  Future<void> _reconnect() async {
+    await _outputSub?.cancel();
+    await _lostSub?.cancel();
+    _outputSub = null;
+    _lostSub = null;
+    await _telnetService?.disconnect();
+    _connectionManager.removeActiveConnection(widget.connection.id);
+    _telnetService = TelnetService();
+    _terminal.write('\x1B[2J\x1B[3J\x1B[H');
+    await _connect();
   }
 
   void _sendDirect(String text) {
@@ -280,6 +307,8 @@ class _TerminalScreenState extends State<TerminalScreen>
       WidgetsBinding.instance.removeObserver(this);
 
       _barcodeTimer?.cancel();
+      _outputSub?.cancel();
+      _lostSub?.cancel();
       _focusNode.dispose();
 
       // Usar addPostFrameCallback de forma mais segura
@@ -407,6 +436,32 @@ class _TerminalScreenState extends State<TerminalScreen>
               color: Colors.red.shade100,
               padding: const EdgeInsets.all(8),
               child: Text(_error!, style: const TextStyle(color: Colors.red)),
+            ),
+          if (_connectionLost && !_isConnecting)
+            Container(
+              width: double.infinity,
+              color: Colors.red.shade700,
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+              child: Row(
+                children: [
+                  const Icon(Icons.wifi_off, color: Colors.white),
+                  const SizedBox(width: 8),
+                  const Expanded(
+                    child: Text(
+                      'Conexão perdida',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ),
+                  ElevatedButton.icon(
+                    onPressed: _reconnect,
+                    icon: const Icon(Icons.refresh),
+                    label: const Text('Reconectar'),
+                  ),
+                ],
+              ),
             ),
           Expanded(
             child: Container(color: Colors.black, child: _buildTerminalView()),

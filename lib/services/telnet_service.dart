@@ -190,12 +190,30 @@ class TelnetProtocol {
 }
 
 class TelnetService {
+  /// [inactivityTimeout]: tempo sem receber NENHUM byte do servidor para
+  /// considerar a conexão morta. O Protheus manda IAC AYT várias vezes por
+  /// segundo, então silêncio prolongado indica conexão meio-aberta (ex.: queda
+  /// de Wi-Fi), que o TCP sozinho demora minutos para notar.
+  TelnetService({this.inactivityTimeout = const Duration(seconds: 15)});
+
+  final Duration inactivityTimeout;
+
   Socket? _socket;
   bool _isConnected = false;
-  StreamSubscription? _socketSubscription;
+  StreamSubscription<List<int>>? _socketSubscription;
   TelnetProtocol? _protocol;
+  Timer? _watchdog;
+  StreamController<String>? _output;
+  bool _lostNotified = false;
+  final StreamController<void> _lostController =
+      StreamController<void>.broadcast();
 
   bool get isConnected => _isConnected;
+
+  /// Emite uma única vez quando a conexão cai sem o usuário ter pedido
+  /// (servidor fechou, erro de rede ou silêncio além de [inactivityTimeout]).
+  /// Não emite em [disconnect] manual.
+  Stream<void> get onConnectionLost => _lostController.stream;
 
   Future<bool> connect(TelnetConnection connection) async {
     try {
@@ -209,76 +227,128 @@ class TelnetService {
 
       debugPrint('🔗 Conectando a ${connection.host}:${connection.port}...');
 
-      _socket = await Socket.connect(
+      final socket = await Socket.connect(
         connection.host,
         connection.port,
       ).timeout(const Duration(seconds: 10));
-
-      if (_socket == null) {
-        throw Exception('Socket é nulo após conexão');
-      }
+      _socket = socket;
 
       debugPrint('✅ Socket conectado');
 
       // Configure socket with TCP keep-alive and optimizations
-      SocketConfig.configureBasicSocketOptions(_socket!);
+      SocketConfig.configureBasicSocketOptions(socket);
 
       _protocol = TelnetProtocol((bytes) => _socket?.add(bytes));
+      _output = StreamController<String>();
+      _lostNotified = false;
       _isConnected = true;
+
+      // Única escuta do socket: alimenta o protocolo, o watchdog e a saída.
+      _socketSubscription = socket.listen(
+        _onData,
+        onError: (Object error) {
+          debugPrint('🔴 Erro no socket: $error');
+          _handleLost();
+        },
+        onDone: () {
+          debugPrint('🔌 Servidor encerrou a conexão');
+          _handleLost();
+        },
+        cancelOnError: true,
+      );
+      _resetWatchdog();
       debugPrint('✅ Configuração TCP completa');
 
       // Send username if provided
       if (connection.username != null && connection.username!.isNotEmpty) {
         debugPrint('📤 Enviando username: ${connection.username}');
-        _socket!.add(TelnetProtocol.encode('${connection.username}\r\n'));
+        socket.add(TelnetProtocol.encode('${connection.username}\r\n'));
       }
 
       // Send password if provided
       if (connection.password != null && connection.password!.isNotEmpty) {
         await Future.delayed(const Duration(milliseconds: 500));
+        if (!_isConnected) {
+          throw Exception('Conexão encerrada durante o login');
+        }
         debugPrint('📤 Enviando password');
-        _socket!.add(TelnetProtocol.encode('${connection.password}\r\n'));
+        socket.add(TelnetProtocol.encode('${connection.password}\r\n'));
       }
 
       debugPrint('✅ Credenciais enviadas - conexão estabelecida');
       return true;
     } on SocketException catch (e) {
       debugPrint('🔴 Socket error: $e');
-      _isConnected = false;
-      _socket = null;
+      _abort();
       throw Exception('Erro de conexão de rede: ${e.message}');
     } on TimeoutException catch (e) {
       debugPrint('🔴 Connection timeout: $e');
-      _isConnected = false;
-      _socket = null;
-      throw Exception('Tempo limite de conexão excedido (30s) - Host indisponível?');
+      _abort();
+      throw Exception('Tempo limite de conexão excedido (10s) - Host indisponível?');
     } catch (e) {
       debugPrint('🔴 General connection error: $e');
-      _isConnected = false;
-      _socket = null;
+      _abort();
       throw Exception('Falha na conexão Telnet: $e');
     }
   }
 
+  /// Texto recebido do servidor, já sem comandos Telnet e decodificado.
+  /// Quem escuta recebe também o que chegou antes de começar a escutar.
   Stream<String> get outputStream {
-    if (_socket == null) {
-      debugPrint('🔴 Socket é nulo ao obter outputStream');
+    final output = _output;
+    if (output == null) {
+      debugPrint('🔴 Conexão inexistente ao obter outputStream');
       return const Stream.empty();
     }
-    
-    // Separar comandos Telnet do texto, decodificar e tratar erros
-    final protocol = _protocol ??= TelnetProtocol((bytes) => _socket?.add(bytes));
-    return _socket!.map((data) {
-      try {
-        return protocol.process(data);
-      } catch (e) {
-        debugPrint('⚠️ Erro ao processar dados Telnet: $e');
-        return '';
-      }
-    }).where((text) => text.isNotEmpty).handleError((error) {
-      debugPrint('🔴 Erro no stream de output: $error');
-      _isConnected = false;
+    return output.stream;
+  }
+
+  void _onData(List<int> data) {
+    // Qualquer byte (inclusive só IAC AYT, que não gera texto) prova que a
+    // conexão está viva.
+    _resetWatchdog();
+    try {
+      final text = _protocol?.process(data) ?? '';
+      if (text.isNotEmpty) _output?.add(text);
+    } catch (e) {
+      debugPrint('⚠️ Erro ao processar dados Telnet: $e');
+    }
+  }
+
+  void _resetWatchdog() {
+    _watchdog?.cancel();
+    _watchdog = Timer(inactivityTimeout, () {
+      debugPrint('⏱️ Sem dados do servidor há ${inactivityTimeout.inSeconds}s');
+      _handleLost();
     });
+  }
+
+  /// Queda sem pedido do usuário: limpa tudo e avisa uma única vez.
+  void _handleLost() {
+    if (_lostNotified) return;
+    _lostNotified = true;
+    _teardown();
+    if (!_lostController.isClosed) _lostController.add(null);
+  }
+
+  /// Falha ao conectar: limpa sem notificar queda.
+  void _abort() {
+    _lostNotified = true;
+    _teardown();
+  }
+
+  void _teardown() {
+    _watchdog?.cancel();
+    _watchdog = null;
+    _socketSubscription?.cancel();
+    _socketSubscription = null;
+    _socket?.destroy();
+    _socket = null;
+    _protocol = null;
+    _isConnected = false;
+    final output = _output;
+    _output = null;
+    if (output != null && !output.isClosed) output.close();
   }
 
   void write(String data) {
@@ -287,7 +357,7 @@ class TelnetService {
       _isConnected = false;
       throw Exception('Socket não conectado');
     }
-    
+
     if (!_isConnected) {
       debugPrint('🔴 Conexão encerrada - não é possível enviar: "$data"');
       throw Exception('Conexão Telnet encerrada');
@@ -295,26 +365,19 @@ class TelnetService {
 
     try {
       _socket!.add(TelnetProtocol.encode(data));
-      debugPrint('✅ Dados enviados: "${data.replaceAll('\r\n', '\\r\\n')}"');
+      debugPrint('✅ Dados enviados: "${data.replaceAll('\r\n', '\r\n')}"');
     } catch (e) {
       debugPrint('🔴 Erro ao enviar dados: $e');
-      _isConnected = false;
+      _handleLost();
       throw Exception('Erro ao enviar dados: $e');
     }
   }
 
+  /// Encerra a conexão a pedido do usuário (não notifica [onConnectionLost]).
   Future<void> disconnect() async {
-    try {
-      debugPrint('🔌 Desconectando...');
-      await _socketSubscription?.cancel();
-      await _socket?.close();
-      debugPrint('✅ Desconectado');
-    } catch (e) {
-      debugPrint('⚠️ Erro ao desconectar: $e');
-    } finally {
-      _socket = null;
-      _protocol = null;
-      _isConnected = false;
-    }
+    debugPrint('🔌 Desconectando...');
+    _lostNotified = true;
+    _teardown();
+    debugPrint('✅ Desconectado');
   }
 }
