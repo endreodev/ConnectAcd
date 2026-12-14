@@ -185,11 +185,13 @@ Efeito colateral aceito: em release, erros não tratados não derrubam o app, ma
   - Fluxo completo (issue → `issue/<n>` → `release` → app DEV → aprovação → `main`) no README, seção 4, e regras no `CLAUDE.md`.
 - **Rede:** cleartext liberado (Telnet). A comunicação de licença é HTTPS.
 - **Privacidade:** o conteúdo das sessões nunca sai do aparelho; o servidor de licenças recebe só código, UUID do aparelho e plataforma.
+- **Links legais no app:** Política de Privacidade e Termos de Uso (tela Sobre) usam a constante `AboutScreen.privacyPolicyUrl` = `https://ibyt.com.br/connectacd/privacy_policy.html`, a mesma URL cadastrada no Google Play Console (issue #3).
 
 ## 11. Testes
 
 | Arquivo | Cobre |
 |---|---|
+| `test/about_screen_test.dart` | URL da política de privacidade/termos e ausência da URL antiga (404) |
 | `test/socket_config_test.dart` | Opções de keep-alive por sistema (Android usa as do Linux) |
 | `test/telnet_protocol_test.dart` | Separação de IAC (inclusive partido entre pacotes), negociação de opções, `IAC IAC`, Windows-1252 nos dois sentidos |
 | `test/license_service_test.dart` | Regras da seção 7.3 com servidor e relógio simulados |
@@ -202,11 +204,10 @@ Lacunas: não há testes de integração nem de `DatabaseService`, `ConnectionMa
 
 | # | Item | Impacto | Onde |
 |---|---|---|---|
-| 1 | **Link da política de privacidade quebrado na tela Sobre.** Aponta para `https://ibyt.com.br/connect_baaggio_acd/privacy.php?v=1`, que retorna 404. O correto é `https://ibyt.com.br/connectacd/privacy_policy.html`. | Usuário não acessa a política pelo app; risco na revisão do Google Play. | `lib/screens/about_screen.dart` |
-| 2 | `DataWedgeTestService` / `DataWedgeValidationScreen` usam o canal `com.ibyt.connect_acd/scanner`, que o `MainActivity` não registra. As chamadas falham em silêncio. | Tela de diagnóstico não funciona. | `lib/services/datawedge_test_service.dart` |
-| 3 | `SocketConfig.connectionTimeout` (30 s) não é usado; o timeout real de conexão é 10 s, fixo no `TelnetService`. | Confusão na manutenção. | `socket_config.dart`, `telnet_service.dart` |
-| 4 | Código e esquema legados de SSH (`connectionType`, `privateKey`, `usePrivateKey`) e caminho de SharedPreferences para web no `DatabaseService`. | Código morto. | `database_service.dart` |
-| 5 | O keystore de produção em base64 já esteve commitado num `.md` (removido na reorganização da documentação, mas continua no histórico do git). | Exposição do keystore (protegido por senha). | Histórico do git |
+| 1 | `DataWedgeTestService` / `DataWedgeValidationScreen` usam o canal `com.ibyt.connect_acd/scanner`, que o `MainActivity` não registra. As chamadas falham em silêncio. | Tela de diagnóstico não funciona. | `lib/services/datawedge_test_service.dart` |
+| 2 | `SocketConfig.connectionTimeout` (30 s) não é usado; o timeout real de conexão é 10 s, fixo no `TelnetService`. | Confusão na manutenção. | `socket_config.dart`, `telnet_service.dart` |
+| 3 | Código e esquema legados de SSH (`connectionType`, `privateKey`, `usePrivateKey`) e caminho de SharedPreferences para web no `DatabaseService`. | Código morto. | `database_service.dart` |
+| 4 | O keystore de produção em base64 já esteve commitado num `.md` (removido na reorganização da documentação, mas continua no histórico do git). | Exposição do keystore (protegido por senha). | Histórico do git |
 
 ## 13. Decisões registradas
 
