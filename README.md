@@ -1,245 +1,238 @@
-# ConnectACD - Telnet Client
-Um cliente Telnet moderno desenvolvido em Flutter para conex�es seguras de terminal.
+# ConnectACD
 
-## Funcionalidades
+Cliente Telnet para Android, feito em Flutter, usado em coletores Zebra para operar as telas do **TOTVS Protheus (SIGAACD)**. Publicado no Google Play pela **IBYT Software Ltda.** (CNPJ 53.923.364/0001-00).
 
-### 🔐 Gerenciamento de Conexões Telnet
-- Cadastrar múltiplas conexões Telnet
-- Editar e excluir conexões existentes
-- Autenticação por usuário e senha
-- Histórico de última conexão
-- Porta padrão automática (Telnet: 23)
-- TCP Keep-Alive para conexões estáveis
+- **Pacote Android:** `com.ibyt.connect_acd`
+- **Plataforma:** somente Android (`minSdk 24` / Android 7.0, `targetSdk 36` / Android 16)
+- **Versão atual:** ver `version:` no [pubspec.yaml](pubspec.yaml)
 
-### 🖥️ Terminal Interativo
-- Terminal completo com emulação xterm
-- Suporte a comandos Telnet completos
-- Interface de terminal responsiva
-- Indicador de status de conexão
-- Reconexão manual disponível
+Esta é a página única de documentação do projeto. O desenho técnico (arquitetura, decisões e regras) está no [Technical Design Document](docs/TDD.md).
 
-### 📱 Interface Moderna
-- Design Material 3
-- Lista de conexões organizadas
-- Formulários intuitivos para configuração
-- Temas escuros e claros
+## Sumário
 
-## Estrutura do Projeto
+1. [Funcionalidades](#1-funcionalidades)
+2. [Estrutura do projeto](#2-estrutura-do-projeto)
+3. [Desenvolvimento](#3-desenvolvimento)
+4. [Build, assinatura e CI/CD](#4-build-assinatura-e-cicd)
+5. [Publicação no Google Play](#5-publicação-no-google-play)
+6. [Scanner Zebra (DataWedge): teste e diagnóstico](#6-scanner-zebra-datawedge-teste-e-diagnóstico)
+7. [Compatibilidade Android](#7-compatibilidade-android)
+8. [Solução de problemas](#8-solução-de-problemas)
+9. [Histórico de versões](#9-histórico-de-versões)
+10. [Contato](#10-contato)
+
+---
+
+## 1. Funcionalidades
+
+- **Conexões Telnet salvas:** cadastro, edição e exclusão de conexões (nome, host, porta, usuário e senha opcionais), guardadas localmente em SQLite.
+- **Terminal:** emulação VT100 com o pacote `xterm`, várias sessões simultâneas e indicador de status.
+- **Compatível com o Protheus:** trata o protocolo Telnet (comandos IAC, inclusive o AYT que o servidor ADVPL envia várias vezes por segundo) e converte o texto em **Windows-1252** nos dois sentidos, para acentos e caracteres especiais funcionarem.
+- **Login automático:** se a conexão tiver usuário e senha, o app envia os dois ao conectar.
+- **Teclado próprio:** o teclado do sistema fica escondido; o terminal usa um teclado customizado com letras, números, símbolos, setas, Enter, Esc e Backspace.
+- **Scanner Zebra:** leituras do DataWedge vão direto para o terminal. Leitores que funcionam como teclado também são detectados.
+- **Tela sempre ligada** durante a sessão (wakelock).
+- **Licença por código de ativação**, validada no servidor da IBYT só ao conectar (o app abre normalmente sem licença).
+- Ao minimizar o app, **todas as sessões Telnet são encerradas** de propósito.
+
+## 2. Estrutura do projeto
 
 ```
 lib/
-├── main.dart                 # Ponto de entrada da aplicação
-├── models/
-│   └── telnet_connection.dart   # Modelo de dados para conexões Telnet
-├── providers/
-│   └── connection_provider.dart # Gerenciamento de estado
+├── main.dart                         # Entrada, tratamento global de erros, tema e ciclo de vida
+├── models/telnet_connection.dart     # Modelo da conexão
+├── providers/connection_provider.dart# CRUD das conexões (ChangeNotifier)
 ├── screens/
-│   ├── home_screen.dart      # Tela principal com lista de conexões
-│   ├── add_connection_screen.dart # Formulário para criar/editar conexões
-│   └── terminal_screen.dart  # Interface do terminal Telnet
+│   ├── splash_screen.dart            # Abertura; sincroniza a licença em paralelo (até ~1 s)
+│   ├── home_screen.dart              # Lista de conexões; exige licença ao conectar
+│   ├── add_connection_screen.dart    # Formulário de conexão
+│   ├── terminal_screen.dart          # Terminal, teclado e leituras do scanner
+│   ├── license_activation_screen.dart# Ativação por código
+│   ├── about_screen.dart             # Sobre, contato e política de privacidade
+│   └── datawedge_validation_screen.dart # Tela de diagnóstico do scanner (ver TDD, pendências)
 ├── services/
-    ├── database_service.dart # Persistência local com SQLite
-    ├── socket_config.dart    # Configuração TCP Keep-Alive
-    └── telnet_service.dart   # Serviços de conexão Telnet
+│   ├── telnet_service.dart           # Socket Telnet + TelnetProtocol (IAC e Windows-1252)
+│   ├── connection_manager.dart       # Singleton com as sessões ativas
+│   ├── database_service.dart         # SQLite (schema v3)
+│   ├── license_service.dart          # Licenciamento
+│   ├── socket_config.dart            # Opções de socket TCP
+│   ├── wakelock_service.dart         # Tela sempre ligada
+│   ├── permission_service.dart       # Permissões em tempo de execução
+│   └── datawedge_test_service.dart   # Diagnóstico do scanner
+└── widgets/                          # Teclado customizado, diálogo de sessões ativas, barra de título
+
+android/app/src/main/kotlin/com/ibyt/connect_acd/MainActivity.kt  # Integração nativa com o DataWedge
+test/                                 # Testes de licença e do protocolo Telnet
+docs/TDD.md                           # Technical Design Document
 ```
 
-## Dependências Principais
+Principais dependências: `xterm`, `provider`, `sqflite`, `shared_preferences`, `http`, `uuid`, `wakelock_plus`, `permission_handler`, `url_launcher`, `flutter_datawedge`.
 
-- **xterm**: Emulador de terminal
-- **provider**: Gerenciamento de estado
-- **sqflite**: Banco de dados local
-- **uuid**: Geração de IDs únicos
+## 3. Desenvolvimento
 
-## Como usar
+Requisitos: Flutter estável (o CI usa **3.35.2**), Dart `^3.8.1` e **JDK 17**.
 
-### 1. Adicionar uma Conexão Telnet
-
-1. Na tela principal, toque no botão "+" 
-2. Preencha os dados da conexão:
-   - Nome da conexão
-   - Host/IP do servidor
-   - Porta (padrão: 23 para Telnet)
-   - Usuário (opcional)
-   - Senha (opcional)
-3. Teste a conexão (opcional)
-4. Salve a conexão
-
-### 2. Conectar ao Servidor
-
-1. Na tela principal, toque na conexão desejada
-2. Aguarde a conexão ser estabelecida
-3. Use o terminal normalmente
-4. TCP Keep-Alive mantém a conexão estável
-
-### 3. Gerenciar Conexões
-
-- **Editar**: Toque no menu (⋮) ao lado da conexão → Editar
-- **Excluir**: Toque no menu (⋮) ao lado da conexão → Excluir
-
-## Recursos Técnicos
-
-- ✅ Dados armazenados localmente (sem servidor externo)
-- ✅ TCP Keep-Alive para conexões estáveis
-- ✅ Suporte multiplataforma (Android, iOS, Windows, Linux, Web)
-- ✅ Validação de formulários
-
-## Requisitos do Sistema
-
-- **Android**: API 21+ (Android 5.0+)
-- **iOS**: iOS 12.0+
-- **Windows**: Windows 10+
-- **Linux**: Ubuntu 18.04+
-- **Web**: Navegadores modernos
-- **Conexão com internet** para conectar aos servidores Telnet
-
-## Compilação
+> O Gradle do projeto (Kotlin 2.1.0) **não funciona com JDK 25**: o build falha só com a mensagem da versão do Java (ex.: `25.0.3`). Use o JDK 17.
 
 ```bash
-# Clonar o repositório
-git clone <repo-url>
-cd connect_acd
-
-# Instalar dependências
 flutter pub get
-
-# Executar em modo debug
-flutter run
-
-# Compilar para produção
-flutter build apk --release  # Android
-flutter build ios --release  # iOS
-flutter build windows --release  # Windows
-flutter build linux --release  # Linux
-flutter build web --release  # Web
+flutter run                                   # debug no aparelho conectado
+flutter analyze                               # lint (flutter_lints)
+flutter test                                  # todos os testes
+flutter test test/telnet_protocol_test.dart   # um arquivo
+flutter build apk --release
+flutter build appbundle --release             # AAB para o Google Play
+flutter build apk --dart-define=IBYT_LICENSE_CODE=XXXX-XXXX   # código de licença embutido (opcional)
 ```
 
-## Testes
+Convenções:
+- Textos de tela, comentários e mensagens de commit em **português (pt-BR)**.
+- Toda escrita no socket Telnet passa por `TelnetProtocol.encode` (Windows-1252). Nunca use `Socket.write`.
+- Mudança de schema do banco exige subir `_databaseVersion` e criar o passo em `_onUpgrade`.
+
+## 4. Build, assinatura e CI/CD
+
+### Versionamento
+
+`version:` no `pubspec.yaml` segue o formato `nome+build` (ex.: `1.6.9+120700000`). O `build` vira o `versionCode` do Android e **precisa ser maior a cada envio ao Google Play**. Nunca reutilize um `versionCode` já enviado.
+
+### Pipeline (`.github/workflows/dart.yml`)
+
+Roda em todo push e pull request para a `main`:
+
+1. **build-android** (ubuntu, environment `app`): instala o JDK 17 e o Flutter 3.35.2, monta o keystore a partir dos secrets, gera o APK e o AAB e publica APK, AAB e `mapping.txt` como artefatos.
+2. **release** (só em push na `main`): apaga e recria a release e a tag `v<versão>` com APK, AAB e `mapping.txt`.
+
+> Se você der push sem subir a versão, a release daquela versão é **sobrescrita**.
+
+### Assinatura de produção
+
+O `android/app/build.gradle.kts` lê `android/key.properties` ou, na falta dele, as variáveis `KEY_ALIAS`, `KEY_PASSWORD`, `STORE_PASSWORD` e `KEYSTORE_FILE`. Sem essas informações, o release sai com **assinatura debug**, e o Google Play rejeita.
+
+No CI, os secrets ficam no **environment `app`** do GitHub (Settings → Environments → app):
+
+| Secret | Conteúdo |
+|---|---|
+| `ANDROID_KEYSTORE_BASE64` | Keystore (`.jks`) em base64 |
+| `ANDROID_KEYSTORE_PASSWORD` | Senha do keystore |
+| `ANDROID_KEY_PASSWORD` | Senha da chave |
+| `ANDROID_KEY_ALIAS` | Alias da chave |
+
+O workflow grava o keystore em `android/app/upload-keystore.jks` e cria o `android/key.properties`. Nos logs do build deve aparecer `✅ Production keystore configured, using RELEASE SIGNING`.
+
+Build assinado local: crie `android/key.properties` (modelo em `android/key.properties.example`):
+
+```properties
+storePassword=SENHA_DO_KEYSTORE
+keyPassword=SENHA_DA_CHAVE
+keyAlias=ALIAS
+storeFile=upload-keystore.jks   # caminho relativo a android/app/
+```
+
+`key.properties` e `*.jks` estão no `.gitignore`. **Nunca commite o keystore nem senhas.** Guarde backup do keystore: sem ele não é possível atualizar o app no Google Play.
+
+Para converter o keystore em base64: `base64 -i upload-keystore.jks | pbcopy` (macOS) ou `base64 -w 0 upload-keystore.jks` (Linux).
+
+### R8/ProGuard e arquivo de mapping
+
+O release usa R8 (minify, shrink e ofuscação) com as regras de `android/app/proguard-rules.pro`. O `mapping.txt` sai em `build/app/outputs/mapping/release/` e vai junto em cada release do GitHub. Envie-o ao Google Play Console (App Bundle Explorer → a versão → Downloads → arquivo de desofuscação) para ver os crashes com nomes reais.
+
+### App Bundle
+
+Configuração em `build.gradle.kts`: divisão por densidade e ABI ligada; por idioma e textura desligada. ABIs: `armeabi-v7a`, `arm64-v8a`, `x86_64`.
+
+## 5. Publicação no Google Play
+
+1. Suba a versão no `pubspec.yaml` (o número depois do `+` tem que crescer).
+2. Faça push na `main` e espere o CI terminar.
+3. Baixe o `app-release.aab` e o `mapping.txt` da release em https://github.com/endreodev/ConnectAcd/releases.
+4. No Play Console: Versões → Produção → criar versão → enviar o AAB → notas da versão.
+5. Envie o `mapping.txt` da mesma versão.
+
+**URLs exigidas pelo Play Console** (devem abrir sem login, com HTTPS, em página web comum):
+
+| Campo | URL |
+|---|---|
+| Política de privacidade | https://ibyt.com.br/connectacd/privacy_policy.html |
+| Termos de serviço | https://ibyt.com.br/connectacd/privacy_policy.html (hoje usa a mesma página) |
+
+As páginas ficam no repositório do site (`ibyt.com.br`, pasta `connectacd/`), publicado na Hostinger.
+
+**Segurança dos dados (Play Console):** a declaração precisa bater com a política de privacidade. O app guarda as conexões só no aparelho. Ao conectar, envia ao servidor de licenças da IBYT o código de ativação, um identificador gerado para o aparelho e a plataforma. Não coleta o conteúdo das sessões de terminal, não tem anúncios e não é destinado a crianças.
+
+Erros comuns do Play Console:
+- **"Não permite que os usuários existentes façam a atualização"**: o `versionCode` não foi aumentado.
+- **"Não adiciona nem remove pacotes de apps"**: confira a configuração de `bundle {}` descrita acima.
+- **AAB rejeitado por assinatura debug**: faltam os secrets do keystore (seção 4).
+
+## 6. Scanner Zebra (DataWedge): teste e diagnóstico
+
+Como funciona: ao abrir, o `MainActivity` cria e configura o perfil **ConnectacdProfile** no DataWedge (saída por intent em broadcast com a ação `com.ibyt.connect_acd.SCAN`, saída por teclado desligada) e repassa cada leitura ao Flutter pelo canal `com.symbol.datawedge.api`.
+
+Teste no aparelho:
 
 ```bash
-# Executar testes unitários
-flutter test
-
-# Verificar análise estática
-flutter analyze
+adb devices
+flutter run --release
+adb logcat -c
+adb logcat | grep -E "DATAWEDGE|DataWedge|flutter"
 ```
 
-## TCP Keep-Alive
+Ao escanear, o log nativo deve mostrar `Broadcast received - Action: com.ibyt.connect_acd.SCAN` e `Sending to Flutter - Barcode: '...'`.
 
-O app implementa TCP Keep-Alive automaticamente para todas as conexões Telnet:
-- **Idle Time**: 5 minutos
-- **Probe Interval**: 1 minuto  
-- **Probe Count**: 3 tentativas
+Simular uma leitura sem o scanner:
 
-## Licença
+```bash
+adb shell am broadcast -a com.ibyt.connect_acd.SCAN --es com.symbol.datawedge.data_string "TESTE123"
+```
 
-Este projeto é licenciado sob a MIT License.
+Se `TESTE123` aparecer no terminal, o app está certo e o problema está na configuração do DataWedge.
 
-## 📋 Notas da Versão
+Se a leitura não chega:
+1. Teste o scanner em outro app (Notas, por exemplo). Se não funcionar lá, o problema é o scanner ou o DataWedge.
+2. No app **DataWedge**, abra o perfil **ConnectacdProfile** e confira: perfil ativo; app associado `com.ibyt.connect_acd`; Barcode Input ligado; Intent Output ligado com a ação `com.ibyt.connect_acd.SCAN` e entrega por Broadcast; Keystroke Output desligado.
+3. Se estiver errado, apague o perfil, feche o ConnectACD e abra de novo: o perfil é recriado.
 
-### v1.4.1+3 (14/10/2025) - Correções Definitivas Google Play Store
-#### 🔧 Correções Críticas
-- **✅ Version Code**: Incrementado para 3 para permitir atualizações no Google Play
-- **✅ Bundle Configuration**: Configuração otimizada para evitar erros "não adiciona/remove pacotes"
-- **✅ App Bundle Split**: Configuração específica para resolver problemas de divisão
-- **✅ CI/CD Tags**: Corrigido problema de tags duplicadas no workflow
-- **✅ Locale Config**: Adicionada geração automática de configuração de localização
-- **✅ Resources Properties**: Criado arquivo para suporte a idiomas (en/pt)
-- **✅ Gradle Build**: Resolvidos erros de locale e resources.properties
+Para suporte, envie: modelo do aparelho, versão do Android, versão do DataWedge, log filtrado (`adb logcat | grep -E "DATAWEDGE|DataWedge|flutter" > logs.txt`) e print do perfil.
 
-#### 🚀 Melhorias de Estabilidade
-- **Bundle Optimization**: Configurações específicas para Google Play Store
-- **Tag Management**: Workflow corrigido para lidar com tags existentes
-- **Version Control**: Sistema robusto de versionamento sequencial
-- **Error Prevention**: Configurações preventivas para evitar rejeições
-- **Build Stability**: Resolvidos problemas de Gradle e NDK
-- **Multi-language**: Suporte automático a idiomas por app
+## 7. Compatibilidade Android
 
-#### 📱 Funcionalidades Mantidas
-- **R8/ProGuard**: Otimização completa com mapping file
-- **Production Signing**: Assinatura de produção configurada
-- **Cross-Platform**: Builds para Android e iOS
-- **Google Play Ready**: Configuração completa para publicação
+| Android | API | Observação |
+|---|---|---|
+| 7.0 | 24 | Versão mínima |
+| 9 | 28 | Última versão em que as permissões de armazenamento valem (`maxSdkVersion=28`) |
+| 10 | 29 | `requestLegacyExternalStorage` ligado |
+| 11 a 16 | 30–36 | Scoped Storage; `targetSdk` e `compileSdk` 36 |
 
-### v1.4.0+1 (14/10/2025) - Correções de Build e Release
-#### 🔧 Correções Críticas
-- **✅ AAB Build**: Corrigido problema de nome de arquivo AAB personalizado que causava falha no workflow
-- **✅ Workflow Release**: Removida configuração `archivesBaseName` que gerava nomes inconsistentes
-- **✅ Artifact Detection**: Workflow agora usa nomes padrão de arquivos (app-release.aab, app-release.apk)
-- **✅ CI/CD Pipeline**: Corrigidos todos os problemas de download de artefatos
-- **✅ R8/ProGuard**: Habilitado para otimização e geração de arquivo de mapping
+Permissões: Internet, estado de rede e Wi-Fi, wake lock, `com.symbol.datawedge.permission.RMD` e armazenamento só até o Android 9. O tráfego sem criptografia está liberado (`usesCleartextTraffic` e `network_security_config.xml`) porque Telnet não usa TLS.
 
-#### 🚀 Melhorias de Estabilidade
-- **Standard Naming**: Arquivos de build usam nomes padrão do Flutter/Android
-- **Reliable Workflow**: Pipeline de CI/CD mais confiável e previsível
-- **Error Handling**: Melhor detecção e tratamento de erros de build
-- **Version Bump**: Incrementada para v1.4.0 para nova versão limpa
-- **Code Optimization**: R8 habilitado para redução de tamanho (~20-30% menor)
+Aparelhos de referência: Zebra TC21/TC26 (Android 10+) e TC52/TC57 (Android 11+).
 
-#### 📱 Funcionalidades Mantidas
-- **Google Play Store**: Configurações otimizadas para publicação
-- **App Bundle**: Divisão inteligente por densidade e arquitetura
-- **Production Signing**: Assinatura de produção configurada
-- **Cross-Platform**: Builds para Android e iOS
-- **Mapping File**: Arquivo de desofuscação para análise de crashes
+## 8. Solução de problemas
 
-### v1.3.0+4 (14/10/2025) - Correções Google Play Store
-#### 🔧 Correções Críticas
-- **✅ Google Play Store**: Resolvidos erros de publicação "não permite atualização" e "não adiciona/remove pacotes"
-- **✅ App Bundle**: Configuração otimizada para divisão por densidade e arquitetura
-- **✅ Version Code**: Incrementado para permitir atualizações no Google Play
-- **✅ ProGuard**: Regras atualizadas para Flutter e plugins específicos
-- **✅ CI/CD Release**: Corrigidos problemas de download de artefatos e geração de tags
+| Sintoma | Causa e solução |
+|---|---|
+| Build falha só com a versão do Java (ex.: `25.0.5.1`) | JDK 25 em uso. Use o JDK 17 (no CI já está fixado). |
+| Terminal em branco ou caracteres estranhos no Protheus | Texto não tratado como Windows-1252 ou comandos IAC misturados ao texto. Já corrigido na 1.6.9; mantenha toda escrita via `TelnetProtocol.encode`. |
+| Sessão cai ao minimizar | Comportamento intencional: o app encerra todas as sessões ao ir para segundo plano. |
+| "Licença inválida" ao conectar | Veja o status retornado pelo servidor: `pending` (aprovar o aparelho no admin), `device_limit`, `blocked`, `suspended`, `expired` ou código inválido. |
+| Scanner não envia leitura | Seção 6. |
+| Build do iOS ou de outra plataforma | O projeto é somente Android; as pastas de outras plataformas foram removidas. |
 
-#### 🚀 Melhorias de Build
-- **Bundle Configuration**: Divisão inteligente por densidade de tela e arquitetura
-- **NDK Support**: Suporte a arquiteturas ARM64, ARMv7 e x86_64
-- **Production Signing**: Pipeline CI/CD com assinatura de produção configurada
-- **Build Optimization**: Configurações específicas para App Store e Google Play
-- **Artifact Management**: Verificação robusta de builds e retenção de 30 dias
+## 9. Histórico de versões
 
-#### 📱 Compatibilidade
-- **Android**: App Bundle otimizado para Google Play Store
-- **iOS**: IPA assinado para App Store (quando certificados configurados)
-- **CI/CD**: GitHub Actions com builds automáticos e releases taggeados automaticamente
+| Versão | Principais mudanças |
+|---|---|
+| 1.6.9 | Protocolo Telnet (IAC) e Windows-1252 para o Protheus; CI com JDK 17; projeto passa a ser somente Android. |
+| 1.6.8 | Licença por código de ativação validada no servidor. |
+| 1.6.7 | `targetSdk 36` (Android 16), vigência da licença e aviso de renovação. |
+| 1.5.5 | `minSdk 24`; permissões de armazenamento restritas ao Android 9; remoção de permissões não usadas. |
+| 1.5.1 | Tratamento global de erros (`runZonedGuarded`, `FlutterError.onError`, `PlatformDispatcher.onError`, `ErrorWidget` discreto), navegação protegida com `mounted` e recriação automática do banco corrompido. |
+| 1.5.0 | Tema verde/amarelo, página Sobre com links funcionais, splash mais rápido. |
+| 1.4.x | R8/ProGuard com mapping, nomes padrão dos artefatos, correções do App Bundle e do versionamento para o Google Play. |
+| 1.3.0 | Atualização de dependências, integração com DataWedge, gerenciamento de permissões e licença. |
+| 1.2.0 | Primeira versão: cliente Telnet com xterm, múltiplas conexões, SQLite e Material 3. |
 
-### v1.3.0+3 (27/09/2025) - Otimizações e Melhorias
-#### 🔧 Melhorias Implementadas
-- **✅ Tree-Shaking**: MaterialIcons reduzido de 1.6MB para 5.2KB (99.7% redução)
-- **✅ APK Size**: Redução de 54.3MB para 51.7MB (~5% menor)
-- **✅ Build Warnings**: Resolvidos warnings Java sobre source/target 8
-- **✅ Dependencies**: Atualizadas todas as dependências para versões estáveis
+## 10. Contato
 
-#### 🚀 Funcionalidades
-- **DataWedge Integration**: Suporte completo para scanners Zebra
-- **Permission Management**: Sistema robusto de gerenciamento de permissões
-- **TCP Keep-Alive**: Conexões mais estáveis com configuração otimizada
-- **Multi-platform**: Suporte completo para Android, iOS, Windows, Linux e Web
-
-#### 🔐 Segurança e Licenciamento
-- **License Service**: Sistema de licença com validação temporal
-- **Network Security**: Configuração de segurança de rede otimizada
-- **Production Ready**: Builds assinados para distribuição em lojas
-
-### v1.2.0 - Funcionalidades Base
-#### 🎯 Recursos Principais
-- **Telnet Client**: Cliente Telnet completo com terminal xterm
-- **Connection Management**: Gerenciamento de múltiplas conexões
-- **Local Storage**: Persistência local com SQLite
-- **Material Design**: Interface moderna com Material 3
-- **Cross-Platform**: Suporte nativo para todas as plataformas Flutter
-
-## Getting Started
-
-This project is a starting point for a Flutter application.
-
-A few resources to get you started if this is your first Flutter project:
-
-- [Lab: Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Cookbook: Useful Flutter samples](https://docs.flutter.dev/cookbook)
-
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
-
-
-
+**IBYT Software Ltda.**: contato@ibyt.com.br · (65) 98171-9837 · https://ibyt.com.br
