@@ -108,12 +108,15 @@ Parser com estado (máquina de estados `_stData`, `_stIac`, `_stOption`, `_stSb`
 ### 6.1 Lado nativo (`MainActivity.kt`)
 Na abertura:
 1. Habilita o DataWedge e desativa o `Profile0`.
-2. Cria e configura o perfil **ConnectacdProfile** associado a `com.ibyt.connect_acd`:
+2. Cria e configura o perfil associado ao próprio pacote (`packageName`):
+   - Nome do perfil: **`ConnectAcdProfile`** em produção, **`ConnectAcdDevProfile`** no app DEV.
    - Barcode Input ligado.
-   - Intent Output ligado: ação `com.ibyt.connect_acd.SCAN`, entrega por broadcast, dados em `com.symbol.datawedge.data_string` e tipo em `com.symbol.datawedge.label_type`.
+   - Intent Output ligado: ação **`<pacote>.SCAN`** (`com.ibyt.connect_acd.SCAN` em produção, `com.ibyt.connect_acd.dev.SCAN` no DEV), entrega por broadcast, dados em `com.symbol.datawedge.data_string` e tipo em `com.symbol.datawedge.label_type`.
    - Keystroke Output desligado (evita a leitura chegar em dobro).
-3. Troca para esse perfil e registra um `BroadcastReceiver` para `com.ibyt.connect_acd.SCAN`, `...api.NOTIFICATION_ACTION` e `...api.RESULT_ACTION`.
+3. Troca para esse perfil e registra um `BroadcastReceiver` para `<pacote>.SCAN`, `...api.NOTIFICATION_ACTION` e `...api.RESULT_ACTION`.
 4. Cada leitura vai para o Flutter pelo `MethodChannel` **`com.symbol.datawedge.api`**.
+
+O manifesto declara a ação como `${applicationId}.SCAN`. Nada no código nativo pode fixar o pacote: o app DEV e o de produção convivem no mesmo coletor e não podem disputar perfil nem ação (issue #4).
 
 ### 6.2 Lado Flutter (`TerminalScreen`)
 - Escuta o mesmo canal e envia o código lido ao servidor.
@@ -176,7 +179,10 @@ Efeito colateral aceito: em release, erros não tratados não derrubam o app, ma
 - **Ferramentas:** Gradle 8.12, AGP 8.9.1, Kotlin 2.1.0. **Exige JDK 17** (JDK 25 quebra o build).
 - **Release:** R8 com minify, shrink e ofuscação; `mapping.txt` publicado em cada release.
 - **Assinatura:** `android/key.properties` ou variáveis de ambiente; sem elas, cai em assinatura debug (rejeitada pelo Play).
-- **CI/CD:** GitHub Actions; push na `main` gera APK, AAB e mapping e recria a release `v<versão>`.
+- **Ambientes e CI/CD (GitHub Actions):**
+  - `release` → `dev.yml`: análise, testes e **app DEV** (`CONNECTACD_DEV_BUILD=true`: pacote `com.ibyt.connect_acd.dev`, nome "ConnectACD DEV", versão `-dev`) na pré-release `dev`.
+  - `main` → `dart.yml`: análise, testes, APK, AAB e mapping; recria a release `v<versão>`.
+  - Fluxo completo (issue → `issue/<n>` → `release` → app DEV → aprovação → `main`) no README, seção 4, e regras no `CLAUDE.md`.
 - **Rede:** cleartext liberado (Telnet). A comunicação de licença é HTTPS.
 - **Privacidade:** o conteúdo das sessões nunca sai do aparelho; o servidor de licenças recebe só código, UUID do aparelho e plataforma.
 
@@ -214,3 +220,5 @@ Lacunas: não há testes de widget/integração nem de `DatabaseService`, `Conne
 | Perfil do DataWedge criado pelo app | Elimina configuração manual em cada coletor. |
 | Somente Android | Os coletores Zebra são Android; manter outras plataformas só custava build e manutenção. |
 | JDK 17 fixado no CI | O runner passou a usar JDK 25, incompatível com o Kotlin 2.1.0 do projeto. |
+| Homologação pela branch `release` com app DEV (issue #4) | Nada vai para produção sem teste no coletor e aprovação do responsável. |
+| App DEV com pacote próprio (`.dev`), não um build debug | Instala ao lado do app da loja (assinatura diferente impediria substituir) e roda em modo release, com o desempenho real. |
