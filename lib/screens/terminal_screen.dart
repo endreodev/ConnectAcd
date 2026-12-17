@@ -32,9 +32,6 @@ class _TerminalScreenState extends State<TerminalScreen>
   late FocusNode _focusNode;
   bool _showCustomKeyboard = true;
 
-  // Flag para controlar se deve limpar o terminal ao retornar
-  bool _shouldClearOnResume = false;
-
   // Configurações para detecção de códigos de barras
   static const int _barcodeTimeoutMs =
       300; // Aumentado para 300ms para melhor detecção
@@ -332,18 +329,18 @@ class _TerminalScreenState extends State<TerminalScreen>
 
     switch (state) {
       case AppLifecycleState.paused:
-        // App foi minimizado/colocado em background
-        // debugPrint('[Terminal] App minimizado - encerrando conexões ativas...');
-        _shouldClearOnResume = true;
+        // Minimizar não derruba a sessão: o KeepAliveService mantém a conexão
+        // viva e o terminal volta exatamente como estava.
         break;
 
       case AppLifecycleState.resumed:
-        // App foi retomado
-        // debugPrint('[Terminal] App retomado');
-        if (_shouldClearOnResume) {
-          _clearTerminalScreen();
-          _shouldClearOnResume = false;
-        }
+        // Descarta leitura de código de barras pela metade e retoma o foco
+        _barcodeBuffer.clear();
+        _lastKeyPress = null;
+        _barcodeTimer?.cancel();
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) _focusNode.requestFocus();
+        });
         break;
 
       case AppLifecycleState.detached:
@@ -358,21 +355,6 @@ class _TerminalScreenState extends State<TerminalScreen>
       case AppLifecycleState.hidden:
         // App foi escondido (disponível apenas no Flutter 3.13+)
         break;
-    }
-  }
-
-  void _clearTerminalScreen() {
-    if (mounted) {
-      setState(() {
-        _terminal.buffer.clear();
-        _barcodeBuffer.clear();
-        _lastKeyPress = null;
-        _barcodeTimer?.cancel();
-      });
-
-      // Mostrar mensagem de limpeza
-      // _terminal.write('\r\n[Terminal limpo - Sessão restaurada]\r\n');
-      // debugPrint('[Terminal] Tela do terminal limpa após retorno do app');
     }
   }
 

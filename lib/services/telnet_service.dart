@@ -22,6 +22,7 @@ class TelnetProtocol {
   static const int wont = 252;
   static const int will = 251;
   static const int sb = 250;
+  static const int nop = 241;
   static const int se = 240;
 
   static const int optEcho = 1;
@@ -194,15 +195,25 @@ class TelnetService {
   /// considerar a conexão morta. O Protheus manda IAC AYT várias vezes por
   /// segundo, então silêncio prolongado indica conexão meio-aberta (ex.: queda
   /// de Wi-Fi), que o TCP sozinho demora minutos para notar.
-  TelnetService({this.inactivityTimeout = const Duration(seconds: 15)});
+  TelnetService({
+    this.inactivityTimeout = const Duration(seconds: 15),
+    this.keepAliveInterval = defaultKeepAliveInterval,
+  });
+
+  /// Tempo sem enviar nada ao servidor para mandar um sinal de vida
+  /// (`IAC NOP`). Segura NAT/firewall e a conexão em aparelhos que economizam
+  /// rede. Use [Duration.zero] para desligar.
+  static const Duration defaultKeepAliveInterval = Duration(seconds: 25);
 
   final Duration inactivityTimeout;
+  final Duration keepAliveInterval;
 
   Socket? _socket;
   bool _isConnected = false;
   StreamSubscription<List<int>>? _socketSubscription;
   TelnetProtocol? _protocol;
   Timer? _watchdog;
+  Timer? _keepAliveTimer;
   StreamController<String>? _output;
   bool _lostNotified = false;
   final StreamController<void> _lostController =
@@ -257,6 +268,7 @@ class TelnetService {
         cancelOnError: true,
       );
       _resetWatchdog();
+      _resetKeepAlive();
       debugPrint('✅ Configuração TCP completa');
 
       // Send username if provided
@@ -323,6 +335,26 @@ class TelnetService {
     });
   }
 
+  /// Reinicia o relógio do sinal de vida. Chamado a cada envio ao servidor;
+  /// se nada for enviado por [keepAliveInterval], manda `IAC NOP`.
+  void _resetKeepAlive() {
+    _keepAliveTimer?.cancel();
+    _keepAliveTimer = null;
+    if (keepAliveInterval == Duration.zero || _socket == null) return;
+    _keepAliveTimer = Timer(keepAliveInterval, () {
+      final socket = _socket;
+      if (socket == null || !_isConnected) return;
+      try {
+        socket.add(const [TelnetProtocol.iac, TelnetProtocol.nop]);
+      } catch (e) {
+        debugPrint('🔴 Erro ao enviar sinal de vida: $e');
+        _handleLost();
+        return;
+      }
+      _resetKeepAlive();
+    });
+  }
+
   /// Queda sem pedido do usuário: limpa tudo e avisa uma única vez.
   void _handleLost() {
     if (_lostNotified) return;
@@ -340,6 +372,8 @@ class TelnetService {
   void _teardown() {
     _watchdog?.cancel();
     _watchdog = null;
+    _keepAliveTimer?.cancel();
+    _keepAliveTimer = null;
     _socketSubscription?.cancel();
     _socketSubscription = null;
     _socket?.destroy();
@@ -365,6 +399,7 @@ class TelnetService {
 
     try {
       _socket!.add(TelnetProtocol.encode(data));
+      _resetKeepAlive();
       debugPrint('✅ Dados enviados: "${data.replaceAll('\r\n', '\r\n')}"');
     } catch (e) {
       debugPrint('🔴 Erro ao enviar dados: $e');

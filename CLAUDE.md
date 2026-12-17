@@ -83,7 +83,7 @@ CI uses Flutter 3.35.2 and JDK 17 (`.github/workflows/dart.yml`); Dart SDK is `^
 
 **State:** `provider` with two `ChangeNotifier`s:
 - `ConnectionProvider`: CRUD for saved connections, backed by `DatabaseService`.
-- `ConnectionManager`: a **singleton** registry of live `TelnetService` sessions. `ConnectAcdApp` calls `disconnectAllConnections()` on `AppLifecycleState.paused`, so minimizing the app always drops every Telnet session (intentional).
+- `ConnectionManager`: a **singleton** registry of live `TelnetService` sessions. Minimizing the app does **not** drop sessions (issue #7): `ConnectionManager` starts `KeepAliveService` (native foreground service `ConnectionKeepAliveService`: WifiLock + partial WakeLock + notification) while any session is open, and `TelnetService` sends an `IAC NOP` heartbeat after 25 s without writes. Sessions end on Sair, real connection loss or process death.
 
 **Persistence:** `DatabaseService` uses sqflite (it still has a legacy SharedPreferences path for web behind `kIsWeb`, now dead code). The schema version is `_databaseVersion` (currently 3). Schema changes need a bump plus an `_onUpgrade` step, which rebuilds the table through a `*_new` copy.
 

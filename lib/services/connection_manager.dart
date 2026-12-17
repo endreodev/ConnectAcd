@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'keep_alive_service.dart';
 import 'telnet_service.dart';
 import '../models/telnet_connection.dart';
 
@@ -23,6 +24,7 @@ class ConnectionManager with ChangeNotifier {
     _activeConnections[connectionId] = service;
     _connectionConfigs[connectionId] = config;
     debugPrint('Telnet connection added: $connectionId');
+    KeepAliveService.start();
     notifyListeners();
   }
 
@@ -31,6 +33,7 @@ class ConnectionManager with ChangeNotifier {
     _activeConnections.remove(connectionId);
     _connectionConfigs.remove(connectionId);
     debugPrint('Telnet connection removed: $connectionId');
+    if (_activeConnections.isEmpty) KeepAliveService.stop();
     notifyListeners();
   }
 

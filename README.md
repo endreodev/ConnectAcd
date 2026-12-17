@@ -34,7 +34,7 @@ Esta é a página única de documentação do projeto. O desenho técnico (arqui
 - **Scanner Zebra:** leituras do DataWedge vão direto para o terminal. Leitores que funcionam como teclado também são detectados.
 - **Tela sempre ligada** durante a sessão (wakelock).
 - **Licença por código de ativação**, validada no servidor da IBYT só ao conectar (o app abre normalmente sem licença).
-- Ao minimizar o app, **todas as sessões Telnet são encerradas** de propósito.
+- **Sessão mantida em segundo plano:** ao minimizar ou apagar a tela, a sessão continua viva (serviço em primeiro plano com notificação "Sessão Protheus ativa", Wi-Fi ativo e CPU acordada) e o terminal volta de onde parou. O app também envia um sinal de vida discreto ao servidor quando fica parado. A sessão termina ao tocar em Sair.
 
 ## 2. Estrutura do projeto
 
@@ -253,7 +253,7 @@ Aparelhos de referência: Zebra TC21/TC26 (Android 10+) e TC52/TC57 (Android 11+
 |---|---|
 | Build falha só com a versão do Java (ex.: `25.0.5.1`) | JDK 25 em uso. Use o JDK 17 (no CI já está fixado). |
 | Terminal em branco ou caracteres estranhos no Protheus | Texto não tratado como Windows-1252 ou comandos IAC misturados ao texto. Já corrigido na 1.6.9; mantenha toda escrita via `TelnetProtocol.encode`. |
-| Sessão cai ao minimizar | Comportamento intencional: o app encerra todas as sessões ao ir para segundo plano. |
+| Sessão cai ao minimizar | Não deveria: o serviço em primeiro plano mantém a sessão. Confira se a notificação "Sessão Protheus ativa" aparece, se a economia de bateria do aparelho não está matando o app e se o Wi-Fi não está em modo de economia. |
 | "Licença inválida" ao conectar | Veja o status retornado pelo servidor: `pending` (aprovar o aparelho no admin), `device_limit`, `blocked`, `suspended`, `expired` ou código inválido. |
 | Scanner não envia leitura | Seção 6. |
 | Build do iOS ou de outra plataforma | O projeto é somente Android; as pastas de outras plataformas foram removidas. |
