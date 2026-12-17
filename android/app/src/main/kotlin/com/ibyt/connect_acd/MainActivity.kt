@@ -22,6 +22,9 @@ class MainActivity : FlutterActivity() {
     // DataWedge channel
     private val DATAWEDGE_CHANNEL = "com.symbol.datawedge.api"
 
+    // Canal do servico de manutencao da sessao em segundo plano
+    private val KEEPALIVE_CHANNEL = "com.ibyt.connect_acd/keepalive"
+
     // Perfil e acao do DataWedge derivados do pacote, para o app DEV
     // (com.ibyt.connect_acd.dev) e o de producao nao disputarem o mesmo
     // perfil no mesmo coletor. Producao mantem os nomes originais.
@@ -58,6 +61,31 @@ class MainActivity : FlutterActivity() {
                     else -> {
                         result.notImplemented()
                     }
+                }
+            }
+        }
+
+        // Canal do servico que mantem a sessao viva em segundo plano
+        flutterEngine?.dartExecutor?.binaryMessenger?.let { messenger ->
+            MethodChannel(messenger, KEEPALIVE_CHANNEL).setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "start" -> {
+                        try {
+                            ContextCompat.startForegroundService(
+                                this,
+                                Intent(this, ConnectionKeepAliveService::class.java)
+                            )
+                            result.success(true)
+                        } catch (e: Exception) {
+                            Log.w("KeepAlive", "Falha ao iniciar o servico: $e")
+                            result.success(false)
+                        }
+                    }
+                    "stop" -> {
+                        stopService(Intent(this, ConnectionKeepAliveService::class.java))
+                        result.success(true)
+                    }
+                    else -> result.notImplemented()
                 }
             }
         }

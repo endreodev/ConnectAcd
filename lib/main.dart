@@ -154,8 +154,10 @@ class _ConnectAcdAppState extends State<ConnectAcdApp>
   }
 
   void _handleAppPaused() {
-    debugPrint('App minimizado - encerrando conexões ativas...');
-    _connectionManager.disconnectAllConnections();
+    // As sessões Telnet continuam vivas em segundo plano: o serviço em
+    // primeiro plano (KeepAliveService) segura Wi-Fi e CPU. O operador volta
+    // exatamente de onde parou. A sessão termina ao sair da tela do terminal.
+    debugPrint('App minimizado - sessões mantidas em segundo plano');
   }
 
   void _handleAppResumed() {

@@ -75,7 +75,9 @@ Operadores de armazém usam coletores Zebra para trabalhar nas telas do **TOTVS 
 6. Ao receber a queda, a `TerminalScreen` escreve `[Conexão perdida]`, remove a sessão do `ConnectionManager`, esconde o teclado próprio e mostra a faixa vermelha **"Conexão perdida"** com o botão **Reconectar**. O botão descarta o serviço antigo, limpa o terminal e conecta de novo (volta ao login do Protheus; a sessão antiga se perde).
 
 ### 3.3 App vai para segundo plano
-`ConnectAcdApp` observa o ciclo de vida. Em `AppLifecycleState.paused`, chama `ConnectionManager.disconnectAllConnections()`: **todas as sessões caem ao minimizar**. É intencional; o operador reconecta ao voltar.
+Minimizar **não derruba mais a sessão** (issue #7). Ao abrir a primeira sessão, o `ConnectionManager` liga o `KeepAliveService`, um serviço em primeiro plano do Android (`ConnectionKeepAliveService`, notificação "Sessão Protheus ativa") que segura um `WifiLock` (Wi-Fi ativo) e um `WakeLock` parcial (CPU acordada com a tela apagada). Ele para quando a última sessão fecha, e também se o app for removido dos recentes. O terminal volta exatamente como estava, sem limpar a tela. A sessão termina ao sair da tela do terminal (Sair), por queda real de conexão (seção 3.2, item 5) ou se o sistema destruir o processo.
+
+**Sinal de vida:** se o app ficar 25 s sem enviar nada, o `TelnetService` manda `IAC NOP` (`keepAliveInterval`), que não altera a tela. Qualquer escrita real reinicia a contagem. Pode ser desligado com `Duration.zero` se o Protheus reagir mal.
 
 ## 4. Protocolo Telnet e codificação
 
@@ -195,7 +197,7 @@ Efeito colateral aceito: em release, erros não tratados não derrubam o app, ma
 |---|---|
 | `test/about_screen_test.dart` | URL da política de privacidade/termos e ausência da URL antiga (404) |
 | `test/socket_config_test.dart` | Opções de keep-alive por sistema (Android usa as do Linux) |
-| `test/telnet_service_test.dart` | Detecção de queda: silêncio, servidor que fecha (notifica uma vez), IAC contínuo mantém viva, `disconnect` manual não notifica |
+| `test/telnet_service_test.dart` | Detecção de queda: silêncio, servidor que fecha (notifica uma vez), IAC contínuo mantém viva, `disconnect` manual não notifica; sinal de vida `IAC NOP` após ociosidade, reiniciado por escrita e parado no `disconnect` |
 | `test/telnet_protocol_test.dart` | Separação de IAC (inclusive partido entre pacotes), negociação de opções, `IAC IAC`, Windows-1252 nos dois sentidos |
 | `test/license_service_test.dart` | Regras da seção 7.3 com servidor e relógio simulados |
 
@@ -217,7 +219,7 @@ Lacunas: não há testes de integração nem de `DatabaseService`, `ConnectionMa
 
 | Decisão | Motivo |
 |---|---|
-| Encerrar todas as sessões ao minimizar | Evita sessões órfãs no Protheus e consumo de bateria no coletor. |
+| Manter a sessão viva ao minimizar, com serviço em primeiro plano (issue #7; substitui "encerrar todas as sessões ao minimizar") | Reconectar volta ao início do Protheus e o operador perde onde estava; a queda de Wi-Fi/CPU em segundo plano era a causa provável das travas. Custo: mais bateria durante a sessão. |
 | Licença verificada só ao conectar | O app abre sempre, mesmo sem internet ou com o servidor de licenças fora do ar. |
 | Consultar o servidor só perto do vencimento | Reduz dependência de rede; o cache vale até 10 dias antes de vencer. |
 | Falha do servidor não invalida licença | Instabilidade da IBYT não pode parar a operação do cliente. |

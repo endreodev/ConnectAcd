@@ -110,4 +110,60 @@ void main() {
 
     expect(quedas, 0);
   });
+
+  group('sinal de vida (IAC NOP)', () {
+    late TelnetService vivo;
+
+    setUp(() {
+      vivo = TelnetService(
+        inactivityTimeout: const Duration(seconds: 5),
+        keepAliveInterval: const Duration(milliseconds: 200),
+      );
+    });
+
+    tearDown(() async => vivo.disconnect());
+
+    test('envia IAC NOP quando o app fica sem enviar nada', () async {
+      await vivo.connect(conexao());
+      final cliente = await aceitar();
+      final recebido = <int>[];
+      cliente.listen(recebido.addAll);
+
+      await Future.delayed(const Duration(milliseconds: 700));
+
+      expect(recebido.length, greaterThanOrEqualTo(4));
+      for (var i = 0; i + 1 < recebido.length; i += 2) {
+        expect(recebido.sublist(i, i + 2), [255, 241]);
+      }
+    });
+
+    test('escrita real reinicia a contagem e não envia NOP', () async {
+      await vivo.connect(conexao());
+      final cliente = await aceitar();
+      final recebido = <int>[];
+      cliente.listen(recebido.addAll);
+
+      final timer = Timer.periodic(const Duration(milliseconds: 100), (_) {
+        vivo.write('a');
+      });
+      await Future.delayed(const Duration(milliseconds: 800));
+      timer.cancel();
+
+      expect(recebido.contains(255), isFalse);
+      expect(recebido, isNotEmpty);
+    });
+
+    test('depois de disconnect não envia mais nada', () async {
+      await vivo.connect(conexao());
+      final cliente = await aceitar();
+      final recebido = <int>[];
+      cliente.listen(recebido.addAll);
+
+      await vivo.disconnect();
+      recebido.clear();
+      await Future.delayed(const Duration(milliseconds: 600));
+
+      expect(recebido, isEmpty);
+    });
+  });
 }
