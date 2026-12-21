@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../providers/connection_provider.dart';
 import '../services/connection_manager.dart';
 import '../services/license_service.dart';
+import '../widgets/download_log.dart';
 import '../utils/action_guard.dart';
 import '../models/telnet_connection.dart';
 import '../widgets/active_connections_dialog.dart';
@@ -137,6 +138,8 @@ class _HomeScreenState extends State<HomeScreen> {
                   context,
                   MaterialPageRoute(builder: (context) => const AboutScreen()),
                 );
+              } else if (value == 'log') {
+                downloadDeviceLog(context);
               }
             },
             itemBuilder: (context) => [
@@ -147,6 +150,16 @@ class _HomeScreenState extends State<HomeScreen> {
                     Icon(Icons.info_outline),
                     SizedBox(width: 8),
                     Text('Sobre o App'),
+                  ],
+                ),
+              ),
+              const PopupMenuItem(
+                value: 'log',
+                child: Row(
+                  children: [
+                    Icon(Icons.download),
+                    SizedBox(width: 8),
+                    Text('Baixar log do aparelho'),
                   ],
                 ),
               ),

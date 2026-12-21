@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../services/license_service.dart';
+import '../widgets/download_log.dart';
 
 class AboutScreen extends StatefulWidget {
   const AboutScreen({super.key});
@@ -79,6 +80,27 @@ class _AboutScreenState extends State<AboutScreen> {
                 _buildInfoRow('Desenvolvedor', LicenseService.companyName),
                 _buildInfoRow('Data de Lançamento', 'Outubro 2024'),
                 _buildInfoRow('Plataforma', 'Android'),
+              ],
+            ),
+            const SizedBox(height: 16),
+
+            // Diagnóstico
+            _buildInfoCard(
+              title: 'Diagnóstico',
+              children: [
+                const Text(
+                  'Salva o log do aparelho na pasta Downloads para enviar ao '
+                  'suporte. Depois de salvar, o log do aparelho é apagado.',
+                ),
+                const SizedBox(height: 12),
+                SizedBox(
+                  width: double.infinity,
+                  child: ElevatedButton.icon(
+                    onPressed: () => downloadDeviceLog(context),
+                    icon: const Icon(Icons.download),
+                    label: const Text('Baixar log do aparelho'),
+                  ),
+                ),
               ],
             ),
             const SizedBox(height: 16),

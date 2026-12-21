@@ -3,6 +3,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import '../models/telnet_connection.dart';
+import 'app_log.dart';
 import 'socket_config.dart';
 
 /// Separa os comandos de controle do Telnet (IAC, RFC 854) do texto recebido,
@@ -213,6 +214,8 @@ class TelnetService {
   StreamSubscription<List<int>>? _socketSubscription;
   TelnetProtocol? _protocol;
   Timer? _watchdog;
+  String _host = '';
+  int _port = 0;
   Timer? _keepAliveTimer;
   StreamController<String>? _output;
   bool _lostNotified = false;
@@ -236,6 +239,8 @@ class TelnetService {
         throw Exception('Porta deve estar entre 1 e 65535');
       }
 
+      _host = connection.host;
+      _port = connection.port;
       debugPrint('🔗 Conectando a ${connection.host}:${connection.port}...');
 
       final socket = await Socket.connect(
@@ -259,11 +264,11 @@ class TelnetService {
         _onData,
         onError: (Object error) {
           debugPrint('🔴 Erro no socket: $error');
-          _handleLost();
+          _handleLost('erro de socket');
         },
         onDone: () {
           debugPrint('🔌 Servidor encerrou a conexão');
-          _handleLost();
+          _handleLost('servidor encerrou');
         },
         cancelOnError: true,
       );
@@ -288,13 +293,20 @@ class TelnetService {
       }
 
       debugPrint('✅ Credenciais enviadas - conexão estabelecida');
+      AppLog.i(
+        LogTag.telnet,
+        'Conexão estabelecida',
+        context: {'host': _host, 'porta': _port},
+      );
       return true;
     } on SocketException catch (e) {
       debugPrint('🔴 Socket error: $e');
+      AppLog.e(LogTag.telnet, 'Falha ao conectar (rede)', context: {'host': _host, 'porta': _port}, error: e);
       _abort();
       throw Exception('Erro de conexão de rede: ${e.message}');
     } on TimeoutException catch (e) {
       debugPrint('🔴 Connection timeout: $e');
+      AppLog.e(LogTag.telnet, 'Tempo esgotado ao conectar', context: {'host': _host, 'porta': _port});
       _abort();
       throw Exception('Tempo limite de conexão excedido (10s) - Host indisponível?');
     } catch (e) {
@@ -331,7 +343,7 @@ class TelnetService {
     _watchdog?.cancel();
     _watchdog = Timer(inactivityTimeout, () {
       debugPrint('⏱️ Sem dados do servidor há ${inactivityTimeout.inSeconds}s');
-      _handleLost();
+      _handleLost('sem dados há ${inactivityTimeout.inSeconds}s');
     });
   }
 
@@ -348,7 +360,7 @@ class TelnetService {
         socket.add(const [TelnetProtocol.iac, TelnetProtocol.nop]);
       } catch (e) {
         debugPrint('🔴 Erro ao enviar sinal de vida: $e');
-        _handleLost();
+        _handleLost('falha no sinal de vida');
         return;
       }
       _resetKeepAlive();
@@ -356,9 +368,14 @@ class TelnetService {
   }
 
   /// Queda sem pedido do usuário: limpa tudo e avisa uma única vez.
-  void _handleLost() {
+  void _handleLost([String reason = 'desconhecido']) {
     if (_lostNotified) return;
     _lostNotified = true;
+    AppLog.w(
+      LogTag.telnet,
+      'Conexão perdida',
+      context: {'motivo': reason, 'host': _host, 'porta': _port},
+    );
     _teardown();
     if (!_lostController.isClosed) _lostController.add(null);
   }
@@ -403,7 +420,7 @@ class TelnetService {
       debugPrint('✅ Dados enviados: "${data.replaceAll('\r\n', '\r\n')}"');
     } catch (e) {
       debugPrint('🔴 Erro ao enviar dados: $e');
-      _handleLost();
+      _handleLost('falha ao enviar');
       throw Exception('Erro ao enviar dados: $e');
     }
   }
