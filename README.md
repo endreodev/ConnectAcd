@@ -140,7 +140,7 @@ O que muda no app DEV (`android/app/build.gradle.kts`, ativado por `CONNECTACD_D
 |---|---|---|
 | Pacote | `com.ibyt.connect_acd` | `com.ibyt.connect_acd.dev` |
 | Nome no aparelho | ConnectACD | ConnectACD DEV |
-| Versão | `1.7.1` | `1.7.1-dev` |
+| Versão | `1.7.2` | `1.7.2-dev` |
 | Perfil DataWedge | `ConnectAcdProfile` | `ConnectAcdDevProfile` |
 | Ação do scan | `com.ibyt.connect_acd.SCAN` | `com.ibyt.connect_acd.dev.SCAN` |
 
@@ -285,6 +285,7 @@ Níveis: `d` (debug, só local), `i`, `w`, `e` e `f` (fatal). Erros não tratado
 
 | Versão | Principais mudanças |
 |---|---|
+| 1.7.2 | O log "Conexão perdida" passa a trazer o rastro do tráfego (últimos eventos enviados/recebidos, bytes e tempo desde o último dado) para diagnosticar quedas (#14). |
 | 1.7.1 | Erro de escrita em conexão derrubada deixa de aparecer como fatal falso nos logs; passa a ser tratado como queda de conexão (#12). |
 | 1.7.0 | Logs remotos para o painel da IBYT e botão "Baixar log do aparelho" (#10); correção de toque duplo que gerava tela de erro (#8). |
 | 1.6.10 | Detecção de queda com aviso "Conexão perdida" (#5), sessão mantida em segundo plano (#7), TCP keep-alive ativo no Android (#2); link da Política de Privacidade e Termos corrigido (#3); fluxo com branch `release` e app DEV (#4). |

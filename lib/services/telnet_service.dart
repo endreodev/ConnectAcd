@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import '../models/telnet_connection.dart';
 import 'app_log.dart';
 import 'socket_config.dart';
+import 'traffic_trace.dart';
 
 /// Separa os comandos de controle do Telnet (IAC, RFC 854) do texto recebido,
 /// responde às negociações de opções e decodifica o texto.
@@ -214,6 +215,7 @@ class TelnetService {
   StreamSubscription<List<int>>? _socketSubscription;
   TelnetProtocol? _protocol;
   Timer? _watchdog;
+  TrafficTrace _trace = TrafficTrace();
   String _host = '';
   int _port = 0;
   Timer? _keepAliveTimer;
@@ -258,6 +260,7 @@ class TelnetService {
       _output = StreamController<String>();
       _lostNotified = false;
       _isConnected = true;
+      _trace = TrafficTrace();
 
       // Única escuta do socket: alimenta o protocolo, o watchdog e a saída.
       _socketSubscription = socket.listen(
@@ -344,6 +347,7 @@ class TelnetService {
     _resetWatchdog();
     try {
       final text = _protocol?.process(data) ?? '';
+      _trace.rx(data, text);
       if (text.isNotEmpty) _output?.add(text);
     } catch (e) {
       debugPrint('⚠️ Erro ao processar dados Telnet: $e');
@@ -369,6 +373,7 @@ class TelnetService {
       if (socket == null || !_isConnected) return;
       try {
         socket.add(const [TelnetProtocol.iac, TelnetProtocol.nop]);
+        _trace.tx(const [TelnetProtocol.iac, TelnetProtocol.nop], kind: 'NOP');
       } catch (e) {
         debugPrint('🔴 Erro ao enviar sinal de vida: $e');
         _handleLost('falha no sinal de vida');
@@ -385,7 +390,12 @@ class TelnetService {
     AppLog.w(
       LogTag.telnet,
       'Conexão perdida',
-      context: {'motivo': reason, 'host': _host, 'porta': _port},
+      context: {
+        'motivo': reason,
+        'host': _host,
+        'porta': _port,
+        ..._trace.snapshot(),
+      },
     );
     _teardown();
     if (!_lostController.isClosed) _lostController.add(null);
@@ -427,6 +437,10 @@ class TelnetService {
 
     try {
       _socket!.add(TelnetProtocol.encode(data));
+      _trace.tx(
+        TelnetProtocol.encode(data),
+        kind: TrafficTrace.describeSent(data),
+      );
       _resetKeepAlive();
       debugPrint('✅ Dados enviados: "${data.replaceAll('\r\n', '\r\n')}"');
     } catch (e) {
