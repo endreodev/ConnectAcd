@@ -241,3 +241,7 @@ Lacunas: não há testes de integração nem de `DatabaseService`, `ConnectionMa
 | JDK 17 fixado no CI | O runner passou a usar JDK 25, incompatível com o Kotlin 2.1.0 do projeto. |
 | Homologação pela branch `release` com app DEV (issue #4) | Nada vai para produção sem teste no coletor e aprovação do responsável. |
 | App DEV com pacote próprio (`.dev`), não um build debug | Instala ao lado do app da loja (assinatura diferente impediria substituir) e roda em modo release, com o desempenho real. |
+
+### 9.2 Modo diagnóstico (issue #16)
+
+`AppLog` faz heartbeat a cada 60 s; a resposta do painel traz `diagnostic` (`DiagnosticCommand`). `DiagnosticMode` liga por 30 min (máx. 60), não estende com comando repetido e só rearma quando o painel limpar o campo. Ligado: `minRemoteLevel = debug`, envio a cada 5 s e `TelnetService` registra rx/tx em debug (sem o conteúdo digitado). Expirado ou desligado: volta ao nível info.

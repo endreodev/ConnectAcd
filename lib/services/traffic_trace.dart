@@ -69,6 +69,9 @@ class TrafficTrace {
     if (_events.length > maxEvents) _events.removeAt(0);
   }
 
+  /// Trecho curto e limpo do texto recebido (para o log de diagnóstico).
+  static String describeReceived(String text) => _clean(text);
+
   static String _clean(String text) {
     final s = text
         .replaceAll(RegExp(r'\x1B\[[0-9;?]*[A-Za-z]'), '')

@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
 
+import 'diagnostic_mode.dart';
 import 'log_masker.dart';
 import 'log_queue.dart';
 import 'log_uploader.dart';
@@ -52,6 +53,19 @@ class AppLog {
   static File? _localFile;
   static Timer? _periodic;
   static Timer? _urgent;
+  static Timer? _diagTimer;
+  static Timer? _diagFlush;
+  static Timer? _heartbeatTimer;
+  static final DiagnosticMode _diagnostic = DiagnosticMode();
+
+  /// Intervalo do heartbeat que pergunta ao painel se há comando de diagnóstico.
+  static const Duration heartbeatInterval = Duration(seconds: 60);
+
+  /// Intervalo de envio enquanto o modo diagnóstico está ligado.
+  static const Duration diagnosticFlushInterval = Duration(seconds: 5);
+
+  /// True enquanto o painel mantém o modo diagnóstico ligado neste aparelho.
+  static bool get diagnosticActive => _diagnostic.isActive;
   static Map<String, dynamic> _device = {};
   static String _appVersion = 'desconhecida';
   static bool _initialized = false;
@@ -104,10 +118,16 @@ class AppLog {
         appVersion: _appVersion,
         client: client,
       );
+      _uploader!.onResponse = _onServerResponse;
       _initialized = true;
 
       _periodic?.cancel();
       _periodic = Timer.periodic(flushInterval, (_) => flushNow());
+      _heartbeatTimer?.cancel();
+      _heartbeatTimer = Timer.periodic(
+        heartbeatInterval,
+        (_) => unawaited(_uploader?.heartbeat() ?? Future<void>.value()),
+      );
 
       for (final e in _early) {
         _record(e.level, e.tag, e.message, e.context, e.error, e.stack);
@@ -268,6 +288,39 @@ class AppLog {
       _uploader?.onLicenseValidated(licensed: licensed);
       unawaited(flushNow());
     } catch (_) {}
+  }
+
+  // ---- Modo diagnóstico (comando do painel) -------------------------------
+
+  static void _onServerResponse(Map<String, dynamic> data) {
+    final action = _diagnostic.apply(DiagnosticCommand.fromResponse(data));
+    if (action == DiagnosticAction.started) {
+      _startDiagnostic(DiagnosticCommand.fromResponse(data).minutes);
+    } else if (action == DiagnosticAction.stopped) {
+      _endDiagnostic('desligado pelo painel');
+    }
+  }
+
+  static void _startDiagnostic(int minutes) {
+    minRemoteLevel = LogLevel.debug;
+    _diagFlush?.cancel();
+    _diagFlush = Timer.periodic(diagnosticFlushInterval, (_) => flushNow());
+    _diagTimer?.cancel();
+    _diagTimer = Timer(Duration(minutes: minutes), () {
+      _diagnostic.stop();
+      _endDiagnostic('tempo esgotado');
+    });
+    i(LogTag.boot, 'Modo diagnóstico ligado', context: {'minutos': minutes});
+  }
+
+  static void _endDiagnostic(String reason) {
+    i(LogTag.boot, 'Modo diagnóstico desligado', context: {'motivo': reason});
+    _diagTimer?.cancel();
+    _diagFlush?.cancel();
+    _diagTimer = null;
+    _diagFlush = null;
+    minRemoteLevel = LogLevel.info;
+    unawaited(flushNow());
   }
 
   // ---- Erros não tratados -------------------------------------------------
