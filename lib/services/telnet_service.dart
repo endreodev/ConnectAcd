@@ -348,6 +348,13 @@ class TelnetService {
     try {
       final text = _protocol?.process(data) ?? '';
       _trace.rx(data, text);
+      if (AppLog.diagnosticActive) {
+        AppLog.d(
+          LogTag.telnet,
+          'rx ${data.length}B',
+          context: {'trecho': TrafficTrace.describeReceived(text)},
+        );
+      }
       if (text.isNotEmpty) _output?.add(text);
     } catch (e) {
       debugPrint('⚠️ Erro ao processar dados Telnet: $e');
@@ -437,10 +444,15 @@ class TelnetService {
 
     try {
       _socket!.add(TelnetProtocol.encode(data));
-      _trace.tx(
-        TelnetProtocol.encode(data),
-        kind: TrafficTrace.describeSent(data),
-      );
+      final sent = TelnetProtocol.encode(data);
+      _trace.tx(sent, kind: TrafficTrace.describeSent(data));
+      if (AppLog.diagnosticActive) {
+        AppLog.d(
+          LogTag.telnet,
+          'tx ${sent.length}B',
+          context: {'teclas': TrafficTrace.describeSent(data)},
+        );
+      }
       _resetKeepAlive();
       debugPrint('✅ Dados enviados: "${data.replaceAll('\r\n', '\r\n')}"');
     } catch (e) {

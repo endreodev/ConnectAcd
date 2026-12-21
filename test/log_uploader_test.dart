@@ -243,4 +243,44 @@ void main() {
     await Future.wait([up.flush(), up.flush(), up.flush()]);
     expect(chamadas, 1);
   });
+
+  test('resposta 200 com diagnostic é repassada ao app', () async {
+    fill(1);
+    Map<String, dynamic>? recebido;
+    final up = uploader(MockClient((req) async => json(200, {"ok": true, "diagnostic": true})));
+    up.onResponse = (d) => recebido = d;
+    await up.flush();
+    expect(recebido?['diagnostic'], true);
+  });
+
+  test('heartbeat manda logs vazio e lê o comando sem mexer na fila', () async {
+    fill(2);
+    late Map<String, dynamic> sent;
+    Map<String, dynamic>? recebido;
+    final up = uploader(MockClient((req) async {
+      sent = jsonDecode(req.body);
+      return json(200, {'ok': true, 'diagnostic': {'enabled': true, 'minutes': 5}});
+    }));
+    up.onResponse = (d) => recebido = d;
+    await up.heartbeat();
+    expect(sent['heartbeat'], true);
+    expect(sent['logs'], isEmpty);
+    expect(queue.length, 2);
+    expect(recebido?['diagnostic']['minutes'], 5);
+  });
+
+  test('heartbeat com erro não aciona espera nem para o envio normal', () async {
+    fill(1);
+    var chamadas = 0;
+    final up = uploader(MockClient((req) async {
+      chamadas++;
+      final b = jsonDecode(req.body) as Map<String, dynamic>;
+      if (b['heartbeat'] == true) return json(400, {'ok': false, 'status': 'empty_logs'});
+      return json(200, {'ok': true});
+    }));
+    await up.heartbeat();
+    await up.flush();
+    expect(chamadas, 2);
+    expect(queue.isEmpty, isTrue);
+  });
 }
