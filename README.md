@@ -140,7 +140,7 @@ O que muda no app DEV (`android/app/build.gradle.kts`, ativado por `CONNECTACD_D
 |---|---|---|
 | Pacote | `com.ibyt.connect_acd` | `com.ibyt.connect_acd.dev` |
 | Nome no aparelho | ConnectACD | ConnectACD DEV |
-| Versão | `1.7.2` | `1.7.2-dev` |
+| Versão | `1.7.3` | `1.7.3-dev` |
 | Perfil DataWedge | `ConnectAcdProfile` | `ConnectAcdDevProfile` |
 | Ação do scan | `com.ibyt.connect_acd.SCAN` | `com.ibyt.connect_acd.dev.SCAN` |
 
@@ -247,6 +247,10 @@ Permissões: Internet, estado de rede e Wi-Fi, wake lock, `com.symbol.datawedge.
 
 Aparelhos de referência: Zebra TC21/TC26 (Android 10+) e TC52/TC57 (Android 11+).
 
+### Modo diagnóstico (comando do painel)
+
+O app pergunta ao painel a cada 60 s (POST em `device-log.php` com `"heartbeat": true` e `"logs": []`) e lê o campo `diagnostic` de toda resposta 200: `true` ou `{"enabled": true, "minutes": 30}` (padrão 30, máximo 60). Ligado, o app envia nível debug (inclui `rx`/`tx` do Telnet: tamanho e teclas de controle, nunca o que foi digitado) a cada 5 s e volta ao normal sozinho ao fim do prazo. Um comando não religa depois de expirar: o painel precisa parar de mandar `diagnostic` (ou mandar `false`) para rearmar. Para o painel: aceitar heartbeat com `logs` vazio, responder `{"ok": true, "diagnostic": ...}` e exibir os logs ao vivo.
+
 ### Logs do aplicativo (`AppLog`)
 
 Os logs de cada aparelho são enviados ao painel da IBYT (**ibyt.com.br/admin → Licenças → Aparelhos → Logs**) para diagnóstico em campo.
@@ -285,6 +289,7 @@ Níveis: `d` (debug, só local), `i`, `w`, `e` e `f` (fatal). Erros não tratado
 
 | Versão | Principais mudanças |
 |---|---|
+| 1.7.3 | Modo diagnóstico ativado pelo painel da IBYT: envia tudo (inclusive debug e tráfego Telnet) a cada 5 s por 30 min e volta ao normal sozinho (#16). |
 | 1.7.2 | O log "Conexão perdida" passa a trazer o rastro do tráfego (últimos eventos enviados/recebidos, bytes e tempo desde o último dado) para diagnosticar quedas (#14). |
 | 1.7.1 | Erro de escrita em conexão derrubada deixa de aparecer como fatal falso nos logs; passa a ser tratado como queda de conexão (#12). |
 | 1.7.0 | Logs remotos para o painel da IBYT e botão "Baixar log do aparelho" (#10); correção de toque duplo que gerava tela de erro (#8). |

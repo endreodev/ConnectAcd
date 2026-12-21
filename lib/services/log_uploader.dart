@@ -56,7 +56,11 @@ class LogUploader {
   final http.Client? _client;
   final DateTime Function() _clock;
 
+  /// Chamado com o corpo JSON de toda resposta 200 (inclusive heartbeat).
+  void Function(Map<String, dynamic> data)? onResponse;
+
   bool _sending = false;
+  bool _heartbeating = false;
   bool _sessionStopped = false;
   bool _awaitingValidation = false;
   int _failures = 0;
@@ -92,7 +96,12 @@ class LogUploader {
     return batch;
   }
 
-  String _body(LogCredentials creds, List<LogEntry> batch) => jsonEncode({
+  String _body(
+    LogCredentials creds,
+    List<LogEntry> batch, {
+    bool heartbeat = false,
+  }) => jsonEncode({
+    if (heartbeat) 'heartbeat': true,
     'api_key': creds.apiKey,
     'code': creds.code,
     'device_uid': creds.deviceUid,
@@ -135,6 +144,45 @@ class LogUploader {
     }
   }
 
+  void _notify(Map<String, dynamic> data) {
+    try {
+      onResponse?.call(data);
+    } catch (e) {
+      debugPrint('⚠️ onResponse falhou: $e');
+    }
+  }
+
+  /// Consulta o painel sem enviar logs (para receber o comando de
+  /// diagnóstico). Qualquer falha é ignorada: não mexe em espera nem na fila.
+  Future<void> heartbeat() async {
+    if (_heartbeating || _sending || _sessionStopped || _awaitingValidation) {
+      return;
+    }
+    _heartbeating = true;
+    final client = _client ?? http.Client();
+    try {
+      final creds = await credentials();
+      if (creds == null) return;
+      final response = await client
+          .post(
+            url,
+            headers: {'Content-Type': 'application/json'},
+            body: _body(creds, const [], heartbeat: true),
+          )
+          .timeout(timeout);
+      if (response.statusCode != 200) return;
+      final decoded = jsonDecode(utf8.decode(response.bodyBytes));
+      if (decoded is Map<String, dynamic> && decoded['ok'] != false) {
+        _notify(decoded);
+      }
+    } catch (e) {
+      debugPrint('⚠️ Heartbeat de logs falhou: $e');
+    } finally {
+      _heartbeating = false;
+      if (_client == null) client.close();
+    }
+  }
+
   Future<_Outcome> _sendBatch(
     LogCredentials creds,
     List<LogEntry> batch,
@@ -158,6 +206,7 @@ class LogUploader {
       final code = response.statusCode;
 
       if (code == 200 && data['ok'] != false) {
+        _notify(data);
         queue.removeByIds(batch.map((e) => e.eventId).toSet());
         _failures = 0;
         _nextAttemptAt = null;
