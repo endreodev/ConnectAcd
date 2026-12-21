@@ -282,7 +282,54 @@ class AppLog {
   }
 
   static void recordUncaught(Object error, StackTrace? stack) {
-    f(LogTag.crash, 'Erro não tratado', error: error, stackTrace: stack);
+    final c = classifyUncaught(error, stack);
+    log(
+      c.level,
+      c.tag,
+      c.message,
+      context: c.context,
+      error: error,
+      stackTrace: c.stack,
+    );
+  }
+
+  /// Decide como um erro não tratado é registrado. Erros de rede
+  /// ([SocketException], ex.: escrita em conexão derrubada) são avisos
+  /// da tag telnet; os demais são fatais. Sem pilha (erro nascido no código
+  /// nativo), registra o tipo do erro e `stack_indisponivel`.
+  @visibleForTesting
+  static ({
+    LogLevel level,
+    String tag,
+    String message,
+    Map<String, dynamic> context,
+    StackTrace? stack,
+  })
+  classifyUncaught(Object error, StackTrace? stack) {
+    final hasStack = stack != null && stack.toString().trim().isNotEmpty;
+    final ctx = <String, dynamic>{'tipo': error.runtimeType.toString()};
+    if (!hasStack) ctx['stack_indisponivel'] = true;
+    final usable = hasStack ? stack : null;
+    if (error is SocketException) {
+      ctx['errno'] = error.osError?.errorCode;
+      final addr = error.address;
+      if (addr != null) ctx['endereco'] = addr.address;
+      if (error.port != null) ctx['porta'] = error.port;
+      return (
+        level: LogLevel.warning,
+        tag: LogTag.telnet,
+        message: 'Erro de rede não tratado',
+        context: ctx,
+        stack: usable,
+      );
+    }
+    return (
+      level: LogLevel.fatal,
+      tag: LogTag.crash,
+      message: 'Erro não tratado',
+      context: ctx,
+      stack: usable,
+    );
   }
 
   /// Lê o crash nativo gravado antes do app fechar e o registra como fatal.
