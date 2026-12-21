@@ -1,0 +1,97 @@
+name: App DEV (homologação)
+
+# Todo push na branch `release` gera o app de DESENVOLVIMENTO para teste
+# (pacote com.ibyt.connect_acd.dev, nome "ConnectACD DEV"), publicado na
+# pré-release `dev`. Produção só sai da `main`, depois da aprovação.
+on:
+  push:
+    branches: [ "release" ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: dev-build
+  cancel-in-progress: true
+
+jobs:
+  build-dev:
+    runs-on: ubuntu-latest
+    environment: app
+    steps:
+      - uses: actions/checkout@v4
+
+      # JDK 17: o Kotlin Gradle Plugin 2.1.0 não funciona com o JDK 25.
+      - uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.35.2'
+          channel: 'stable'
+
+      - name: Flutter Pub Get
+        run: flutter pub get
+
+      - name: Análise estática
+        run: flutter analyze --no-fatal-infos
+
+      - name: Testes
+        run: flutter test
+
+      # Mesmo keystore da produção: as versões DEV se atualizam sem desinstalar.
+      - name: Setup Android keystore
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          if [ "$ANDROID_KEYSTORE_BASE64" != "" ]; then
+            echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > android/app/upload-keystore.jks
+            echo "storePassword=$ANDROID_KEYSTORE_PASSWORD" > android/key.properties
+            echo "keyPassword=$ANDROID_KEY_PASSWORD" >> android/key.properties
+            echo "keyAlias=$ANDROID_KEY_ALIAS" >> android/key.properties
+            echo "storeFile=upload-keystore.jks" >> android/key.properties
+          else
+            echo "⚠️ Keystore não configurado: APK DEV com assinatura debug"
+          fi
+
+      - name: Build APK DEV
+        env:
+          CONNECTACD_DEV_BUILD: 'true'
+        run: flutter build apk --release
+
+      - name: Publicar pré-release "dev"
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          VERSION=$(grep '^version:' pubspec.yaml | cut -d ' ' -f2)
+          SHORT_SHA=$(git rev-parse --short HEAD)
+          APK="ConnectACD-DEV-${VERSION%%+*}-${SHORT_SHA}.apk"
+          cp build/app/outputs/flutter-apk/app-release.apk "$APK"
+
+          gh release delete dev -y --cleanup-tag 2>/dev/null || true
+          gh release create dev "$APK" \
+            --prerelease \
+            --target "$GITHUB_SHA" \
+            --title "App DEV ${VERSION}-dev (${SHORT_SHA})" \
+            --notes "## 🧪 App de DESENVOLVIMENTO, somente para teste
+
+          - **Pacote:** \`com.ibyt.connect_acd.dev\` (instala ao lado do app de produção)
+          - **Nome no aparelho:** ConnectACD DEV
+          - **Versão:** ${VERSION}-dev
+          - **Commit:** ${GITHUB_SHA}
+
+          Teste conforme o plano de testes das issues desta entrega.
+          **Não usar em operação.** Depois da aprovação, a \`release\` é mesclada na \`main\` e a versão de produção é gerada."
+
+      - name: Upload APK DEV artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-dev-apk
+          path: build/app/outputs/flutter-apk/app-release.apk
+          retention-days: 30

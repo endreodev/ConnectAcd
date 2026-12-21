@@ -21,6 +21,17 @@ class MainActivity : FlutterActivity() {
 
     // DataWedge channel
     private val DATAWEDGE_CHANNEL = "com.symbol.datawedge.api"
+
+    // Canal do servico de manutencao da sessao em segundo plano
+    private val KEEPALIVE_CHANNEL = "com.ibyt.connect_acd/keepalive"
+
+    // Perfil e acao do DataWedge derivados do pacote, para o app DEV
+    // (com.ibyt.connect_acd.dev) e o de producao nao disputarem o mesmo
+    // perfil no mesmo coletor. Producao mantem os nomes originais.
+    private val isDevApp: Boolean get() = packageName.endsWith(".dev")
+    private val scanAction: String get() = "$packageName.SCAN"
+    private val profileName: String
+        get() = if (isDevApp) "ConnectAcdDevProfile" else "ConnectAcdProfile"
     private var methodChannel: MethodChannel? = null
 
     // DataWedge broadcast receiver
@@ -54,6 +65,31 @@ class MainActivity : FlutterActivity() {
             }
         }
 
+        // Canal do servico que mantem a sessao viva em segundo plano
+        flutterEngine?.dartExecutor?.binaryMessenger?.let { messenger ->
+            MethodChannel(messenger, KEEPALIVE_CHANNEL).setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "start" -> {
+                        try {
+                            ContextCompat.startForegroundService(
+                                this,
+                                Intent(this, ConnectionKeepAliveService::class.java)
+                            )
+                            result.success(true)
+                        } catch (e: Exception) {
+                            Log.w("KeepAlive", "Falha ao iniciar o servico: $e")
+                            result.success(false)
+                        }
+                    }
+                    "stop" -> {
+                        stopService(Intent(this, ConnectionKeepAliveService::class.java))
+                        result.success(true)
+                    }
+                    else -> result.notImplemented()
+                }
+            }
+        }
+
         // Set up DataWedge broadcast receiver
         setupDatawedgeBroadcastReceiver()
 
@@ -74,7 +110,7 @@ class MainActivity : FlutterActivity() {
 
         // Register for both custom and standard DataWedge actions
         val filter = IntentFilter()
-        filter.addAction("com.ibyt.connect_acd.SCAN")
+        filter.addAction(scanAction)
         filter.addAction("com.symbol.datawedge.api.NOTIFICATION_ACTION")
         filter.addAction("com.symbol.datawedge.api.RESULT_ACTION")
         filter.addCategory("android.intent.category.DEFAULT")
@@ -129,7 +165,6 @@ class MainActivity : FlutterActivity() {
 
     private fun createDatawedgeProfile() {
         try {
-            val profileName = "ConnectAcdProfile"
             Log.d("DataWedge", "🚀 Starting comprehensive DataWedge configuration")
             Log.d("DataWedge", "Profile name: $profileName")
             
@@ -280,7 +315,7 @@ class MainActivity : FlutterActivity() {
             
             val intentParams = Bundle()
             intentParams.putString("intent_output_enabled", "true")
-            intentParams.putString("intent_action", "com.ibyt.connect_acd.SCAN")
+            intentParams.putString("intent_action", scanAction)
             intentParams.putString("intent_delivery", "2") // Broadcast
             intentParams.putString("intent_category", "android.intent.category.DEFAULT")
             // Add these additional parameters for better compatibility
@@ -293,7 +328,7 @@ class MainActivity : FlutterActivity() {
             
             intentIntent.putExtra("com.symbol.datawedge.api.SET_CONFIG", intentConfig)
             sendBroadcast(intentIntent)
-            Log.d("DataWedge", "✅ Intent output configured: com.ibyt.connect_acd.SCAN")
+            Log.d("DataWedge", "✅ Intent output configured: $scanAction")
         } catch (e: Exception) {
             Log.e("DataWedge", "Error configuring intent output: ${e.message}")
         }
@@ -356,7 +391,7 @@ class MainActivity : FlutterActivity() {
         Log.d("DataWedge", "Handling intent action: ${intent.action}")
         
         when (intent.action) {
-            "com.ibyt.connect_acd.SCAN" -> {
+            scanAction -> {
                 Log.d("DataWedge", "=== CUSTOM SCAN ACTION RECEIVED ===")
                 
                 // Log all available extras first
@@ -533,7 +568,7 @@ class MainActivity : FlutterActivity() {
                 }
                 arguments?.containsKey("TEST_BROADCAST") == true -> {
                     // Test our broadcast receiver by sending a test intent
-                    val testIntent = Intent("com.ibyt.connect_acd.SCAN")
+                    val testIntent = Intent(scanAction)
                     testIntent.putExtra("com.symbol.datawedge.data_string", "TEST_BARCODE_12345")
                     testIntent.putExtra("com.symbol.datawedge.label_type", "TEST")
                     sendBroadcast(testIntent)

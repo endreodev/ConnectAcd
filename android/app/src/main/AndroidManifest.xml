@@ -20,6 +20,12 @@
     <!-- WakeLock permission - Manter tela ativa -->
     <uses-permission android:name="android.permission.WAKE_LOCK" />
 
+    <!-- Servico em primeiro plano: mantem a sessao Telnet viva em segundo plano -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.CHANGE_WIFI_STATE" />
+
     <!-- Package visibility (Android 11+): necessário para o url_launcher
          conseguir resolver um navegador ao abrir o site da IBYT -->
     <queries>
@@ -30,7 +36,7 @@
     </queries>
 
     <application
-        android:label="ConnectACD"
+        android:label="${appLabel}"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher"
         android:usesCleartextTraffic="true"
@@ -63,7 +69,7 @@
 
             <!-- DataWedge intent filters -->
             <intent-filter>
-                <action android:name="com.ibyt.connect_acd.SCAN" />
+                <action android:name="${applicationId}.SCAN" />
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
             <intent-filter>
@@ -75,6 +81,14 @@
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
         </activity>
+        <service
+            android:name=".ConnectionKeepAliveService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Mantem ativa a sessao Telnet com o servidor ERP enquanto o app esta em segundo plano" />
+        </service>
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->
         <meta-data

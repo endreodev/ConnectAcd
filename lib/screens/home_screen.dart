@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../providers/connection_provider.dart';
 import '../services/connection_manager.dart';
 import '../services/license_service.dart';
+import '../utils/action_guard.dart';
 import '../models/telnet_connection.dart';
 import '../widgets/active_connections_dialog.dart';
 import 'add_connection_screen.dart';
@@ -18,6 +19,9 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
+  /// Evita empilhar telas com toques repetidos (issue #8).
+  final ActionGuard _navigationGuard = ActionGuard();
+
   @override
   void initState() {
     super.initState();
@@ -205,19 +209,23 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   void _addConnection() {
-    Navigator.push(
-      context,
-      MaterialPageRoute(builder: (context) => const AddConnectionScreen()),
-    );
+    _navigationGuard.run(() async {
+      Navigator.push(
+        context,
+        MaterialPageRoute(builder: (context) => const AddConnectionScreen()),
+      );
+    });
   }
 
   void _editConnection(TelnetConnection connection) {
-    Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (context) => AddConnectionScreen(connection: connection),
-      ),
-    );
+    _navigationGuard.run(() async {
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (context) => AddConnectionScreen(connection: connection),
+        ),
+      );
+    });
   }
 
   /// Confere a licença antes de conectar. Se o aparelho não tiver licença
@@ -245,16 +253,18 @@ class _HomeScreenState extends State<HomeScreen> {
     return activated == true && LicenseService.isLicenseValid();
   }
 
-  Future<void> _connectToServer(TelnetConnection connection) async {
-    if (!await _ensureLicensed() || !mounted) return;
+  Future<void> _connectToServer(TelnetConnection connection) {
+    return _navigationGuard.run(() async {
+      if (!await _ensureLicensed() || !mounted) return;
 
-    context.read<ConnectionProvider>().updateLastConnected(connection.id);
-    Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (context) => TerminalScreen(connection: connection),
-      ),
-    );
+      context.read<ConnectionProvider>().updateLastConnected(connection.id);
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (context) => TerminalScreen(connection: connection),
+        ),
+      );
+    });
   }
 
   void _deleteConnection(TelnetConnection connection) {

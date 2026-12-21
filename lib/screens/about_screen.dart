@@ -6,6 +6,11 @@ import '../services/license_service.dart';
 class AboutScreen extends StatefulWidget {
   const AboutScreen({super.key});
 
+  /// Política de privacidade publicada no site (mesma URL do Google Play
+  /// Console). Usada também para os Termos de Uso.
+  static const String privacyPolicyUrl =
+      'https://ibyt.com.br/connectacd/privacy_policy.html';
+
   @override
   State<AboutScreen> createState() => _AboutScreenState();
 }
@@ -168,8 +173,8 @@ class _AboutScreenState extends State<AboutScreen> {
                   value: 'Ver política completa',
                   onTap: () => _showContactDialog(
                     'Política de Privacidade',
-                    'https://ibyt.com.br/connect_baaggio_acd/privacy.php?v=1',
-                    'https://ibyt.com.br/connect_baaggio_acd/privacy.php?v=1',
+                    AboutScreen.privacyPolicyUrl,
+                    AboutScreen.privacyPolicyUrl,
                   ),
                 ),
                 _buildContactRow(
@@ -178,8 +183,8 @@ class _AboutScreenState extends State<AboutScreen> {
                   value: 'Ver termos completos',
                   onTap: () => _showContactDialog(
                     'Termos de Uso',
-                    'https://ibyt.com.br/connect_baaggio_acd/privacy.php?v=1',
-                    'https://ibyt.com.br/connect_baaggio_acd/privacy.php?v=1',
+                    AboutScreen.privacyPolicyUrl,
+                    AboutScreen.privacyPolicyUrl,
                   ),
                 ),
               ],
