@@ -166,4 +166,33 @@ void main() {
       expect(recebido, isEmpty);
     });
   });
+
+  test('escrever numa conexão derrubada não gera erro não tratado', () async {
+    final naoTratados = <Object>[];
+    var quedas = 0;
+
+    await runZonedGuarded(() async {
+      final vivo = TelnetService(
+        inactivityTimeout: const Duration(seconds: 5),
+        keepAliveInterval: Duration.zero,
+      );
+      vivo.onConnectionLost.listen((_) => quedas++);
+      await vivo.connect(conexao());
+      final cliente = await aceitar();
+      cliente.destroy(); // o servidor derruba a conexão
+
+      // Escreve em cima da conexão morta, como faz o teclado.
+      for (var i = 0; i < 30; i++) {
+        try {
+          vivo.write('a');
+        } catch (_) {}
+        await Future.delayed(const Duration(milliseconds: 30));
+      }
+      await Future.delayed(const Duration(milliseconds: 300));
+      await vivo.disconnect();
+    }, (e, st) => naoTratados.add(e));
+
+    expect(naoTratados, isEmpty);
+    expect(quedas, 1);
+  });
 }

@@ -272,6 +272,17 @@ class TelnetService {
         },
         cancelOnError: true,
       );
+      // Escrever numa conexão derrubada não lança na hora: o erro sai
+      // assíncrono por `socket.done`. Sem esta escuta ele vira erro não
+      // tratado (fatal falso nos logs).
+      unawaited(
+        socket.done.then<void>(
+          (_) {},
+          onError: (Object error) {
+            if (identical(_socket, socket)) _handleLost('erro de escrita');
+          },
+        ),
+      );
       _resetWatchdog();
       _resetKeepAlive();
       debugPrint('✅ Configuração TCP completa');
