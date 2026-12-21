@@ -197,6 +197,7 @@ Efeito colateral aceito: em release, erros não tratados não derrubam o app, ma
 |---|---|
 | `test/about_screen_test.dart` | URL da política de privacidade/termos e ausência da URL antiga (404) |
 | `test/socket_config_test.dart` | Opções de keep-alive por sistema (Android usa as do Linux) |
+| `test/action_guard_test.dart` | `ActionGuard`: ignora chamada repetida durante a execução e o cooldown, libera depois e após erro |
 | `test/telnet_service_test.dart` | Detecção de queda: silêncio, servidor que fecha (notifica uma vez), IAC contínuo mantém viva, `disconnect` manual não notifica; sinal de vida `IAC NOP` após ociosidade, reiniciado por escrita e parado no `disconnect` |
 | `test/telnet_protocol_test.dart` | Separação de IAC (inclusive partido entre pacotes), negociação de opções, `IAC IAC`, Windows-1252 nos dois sentidos |
 | `test/license_service_test.dart` | Regras da seção 7.3 com servidor e relógio simulados |
@@ -226,6 +227,7 @@ Lacunas: não há testes de integração nem de `DatabaseService`, `ConnectionMa
 | Teclado próprio no lugar do teclado do sistema | Mantém o foco no terminal para as leituras do scanner e dá acesso direto a setas e Esc, usados nas telas do Protheus. |
 | Perfil do DataWedge criado pelo app | Elimina configuração manual em cada coletor. |
 | Watchdog de 15 s sem bytes para dar a conexão por perdida (issue #5) | O keep-alive do TCP leva minutos; o AYT do Protheus chega várias vezes por segundo, então 15 s de silêncio já é queda de verdade. |
+| Navegação protegida por `ActionGuard` (issue #8) | Toque duplo empilhava duas telas durante a animação e gerava o erro `RenderFractionalTranslation not laid out`; também abria duas sessões Telnet da mesma conexão. |
 | Somente Android | Os coletores Zebra são Android; manter outras plataformas só custava build e manutenção. |
 | JDK 17 fixado no CI | O runner passou a usar JDK 25, incompatível com o Kotlin 2.1.0 do projeto. |
 | Homologação pela branch `release` com app DEV (issue #4) | Nada vai para produção sem teste no coletor e aprovação do responsável. |

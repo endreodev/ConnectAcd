@@ -7,6 +7,7 @@ import '../models/telnet_connection.dart';
 import '../services/telnet_service.dart';
 import '../services/connection_manager.dart';
 import '../services/wakelock_service.dart';
+import '../utils/action_guard.dart';
 import '../widgets/custom_keyboard.dart';
 
 /// Tela de terminal para conexões Telnet
@@ -31,6 +32,9 @@ class _TerminalScreenState extends State<TerminalScreen>
   late ConnectionManager _connectionManager;
   late FocusNode _focusNode;
   bool _showCustomKeyboard = true;
+
+  /// Evita fechar duas telas com toques repetidos em Sair/X (issue #8).
+  final ActionGuard _exitGuard = ActionGuard();
 
   // Configurações para detecção de códigos de barras
   static const int _barcodeTimeoutMs =
@@ -358,6 +362,13 @@ class _TerminalScreenState extends State<TerminalScreen>
     }
   }
 
+  /// Fecha o terminal uma única vez, mesmo com toques repetidos.
+  void _exit() {
+    _exitGuard.run(() async {
+      if (mounted) await Navigator.of(context).maybePop();
+    });
+  }
+
   void _toggleKeyboard() {
     setState(() {
       _showCustomKeyboard = !_showCustomKeyboard;
@@ -376,7 +387,7 @@ class _TerminalScreenState extends State<TerminalScreen>
       appBar: AppBar(
         automaticallyImplyLeading: false,
         leading: TextButton(
-          onPressed: () => Navigator.pop(context),
+          onPressed: _exit,
           child: const Text(
             'Sair',
             style: TextStyle(color: Colors.white, fontSize: 16),
@@ -403,9 +414,7 @@ class _TerminalScreenState extends State<TerminalScreen>
           ),
           IconButton(
             icon: const Icon(Icons.close),
-            onPressed: () {
-              Navigator.pop(context);
-            },
+            onPressed: _exit,
           ),
         ],
       ),
