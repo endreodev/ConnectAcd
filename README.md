@@ -140,7 +140,7 @@ O que muda no app DEV (`android/app/build.gradle.kts`, ativado por `CONNECTACD_D
 |---|---|---|
 | Pacote | `com.ibyt.connect_acd` | `com.ibyt.connect_acd.dev` |
 | Nome no aparelho | ConnectACD | ConnectACD DEV |
-| Versão | `1.7.3` | `1.7.3-dev` |
+| Versão | `1.7.4` | `1.7.4-dev` |
 | Perfil DataWedge | `ConnectAcdProfile` | `ConnectAcdDevProfile` |
 | Ação do scan | `com.ibyt.connect_acd.SCAN` | `com.ibyt.connect_acd.dev.SCAN` |
 
@@ -289,6 +289,7 @@ Níveis: `d` (debug, só local), `i`, `w`, `e` e `f` (fatal). Erros não tratado
 
 | Versão | Principais mudanças |
 |---|---|
+| 1.7.4 | Ao abrir o app, pede ao Android a isenção da otimização de bateria (diálogo do sistema; se recusado, pergunta de novo só após 7 dias) (#18). |
 | 1.7.3 | Modo diagnóstico ativado pelo painel da IBYT: envia tudo (inclusive debug e tráfego Telnet) a cada 5 s por 30 min e volta ao normal sozinho (#16). |
 | 1.7.2 | O log "Conexão perdida" passa a trazer o rastro do tráfego (últimos eventos enviados/recebidos, bytes e tempo desde o último dado) para diagnosticar quedas (#14). |
 | 1.7.1 | Erro de escrita em conexão derrubada deixa de aparecer como fatal falso nos logs; passa a ser tratado como queda de conexão (#12). |
