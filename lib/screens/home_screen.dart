@@ -2,6 +2,7 @@ import 'package:connectacd/screens/terminal_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../providers/connection_provider.dart';
+import '../services/battery_optimization_service.dart';
 import '../services/connection_manager.dart';
 import '../services/license_service.dart';
 import '../widgets/download_log.dart';
@@ -29,6 +30,7 @@ class _HomeScreenState extends State<HomeScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       context.read<ConnectionProvider>().loadConnections();
       _showRenewalWarningIfNeeded();
+      BatteryOptimizationService.askIfNeeded();
     });
   }
 

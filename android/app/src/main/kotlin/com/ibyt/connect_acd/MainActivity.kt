@@ -6,7 +6,10 @@ import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.net.Uri
 import android.os.Build
+import android.os.PowerManager
+import android.provider.Settings
 import android.content.pm.PackageManager
 import android.os.Bundle
 import android.os.Environment
@@ -134,6 +137,21 @@ class MainActivity : FlutterActivity() {
                     "stop" -> {
                         stopService(Intent(this, ConnectionKeepAliveService::class.java))
                         result.success(true)
+                    }
+                    "isIgnoringBatteryOptimizations" -> {
+                        val pm = getSystemService(Context.POWER_SERVICE) as PowerManager
+                        result.success(pm.isIgnoringBatteryOptimizations(packageName))
+                    }
+                    "requestIgnoreBatteryOptimizations" -> {
+                        try {
+                            val intent = Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS)
+                            intent.data = Uri.parse("package:$packageName")
+                            startActivity(intent)
+                            result.success(true)
+                        } catch (e: Exception) {
+                            Log.w("KeepAlive", "Falha ao pedir isenção de bateria: $e")
+                            result.success(false)
+                        }
                     }
                     else -> result.notImplemented()
                 }
