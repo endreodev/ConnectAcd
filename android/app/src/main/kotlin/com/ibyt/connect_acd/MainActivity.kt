@@ -2,12 +2,17 @@ package com.ibyt.connect_acd
 
 import android.Manifest
 import android.content.BroadcastReceiver
+import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.os.Build
 import android.content.pm.PackageManager
 import android.os.Bundle
+import android.os.Environment
+import android.provider.MediaStore
+import java.io.File
+import org.json.JSONObject
 import android.util.Log
 import android.widget.Toast
 import androidx.core.app.ActivityCompat
@@ -24,6 +29,9 @@ class MainActivity : FlutterActivity() {
 
     // Canal do servico de manutencao da sessao em segundo plano
     private val KEEPALIVE_CHANNEL = "com.ibyt.connect_acd/keepalive"
+
+    // Canal dos logs: info do aparelho, crash nativo e gravacao em Downloads
+    private val LOGS_CHANNEL = "com.ibyt.connect_acd/logs"
 
     // Perfil e acao do DataWedge derivados do pacote, para o app DEV
     // (com.ibyt.connect_acd.dev) e o de producao nao disputarem o mesmo
@@ -61,6 +69,48 @@ class MainActivity : FlutterActivity() {
                     else -> {
                         result.notImplemented()
                     }
+                }
+            }
+        }
+
+        // Canal dos logs (diagnostico remoto e download do log)
+        installCrashHandler()
+        flutterEngine?.dartExecutor?.binaryMessenger?.let { messenger ->
+            MethodChannel(messenger, LOGS_CHANNEL).setMethodCallHandler { call, result ->
+                try {
+                    when (call.method) {
+                        "deviceInfo" -> {
+                            val info = packageManager.getPackageInfo(packageName, 0)
+                            val code = if (Build.VERSION.SDK_INT >= 28) info.longVersionCode else @Suppress("DEPRECATION") info.versionCode.toLong()
+                            result.success(mapOf(
+                                "model" to Build.MODEL,
+                                "manufacturer" to Build.MANUFACTURER,
+                                "release" to Build.VERSION.RELEASE,
+                                "sdk" to Build.VERSION.SDK_INT,
+                                "versionName" to (info.versionName ?: ""),
+                                "versionCode" to code
+                            ))
+                        }
+                        "takeNativeCrash" -> {
+                            val file = File(filesDir, CRASH_FILE)
+                            if (file.exists()) {
+                                val text = file.readText()
+                                file.delete()
+                                result.success(text)
+                            } else {
+                                result.success(null)
+                            }
+                        }
+                        "saveToDownloads" -> {
+                            val name = call.argument<String>("name") ?: "connectacd-log.txt"
+                            val content = call.argument<String>("content") ?: ""
+                            result.success(saveToDownloads(name, content))
+                        }
+                        else -> result.notImplemented()
+                    }
+                } catch (e: Exception) {
+                    Log.w("AppLog", "Falha no canal de logs: $e")
+                    result.success(null)
                 }
             }
         }
@@ -511,6 +561,53 @@ class MainActivity : FlutterActivity() {
                 }
             }
         }
+    }
+
+    /** Grava o crash nao tratado em arquivo antes do processo morrer; o app o envia na proxima abertura. */
+    private fun installCrashHandler() {
+        if (crashHandlerInstalled) return
+        crashHandlerInstalled = true
+        val previous = Thread.getDefaultUncaughtExceptionHandler()
+        val dir = filesDir
+        Thread.setDefaultUncaughtExceptionHandler { thread, error ->
+            try {
+                val stack = Log.getStackTraceString(error)
+                val json = JSONObject()
+                    .put("message", (error.message ?: error.javaClass.name).take(500))
+                    .put("thread", thread.name)
+                    .put("at", java.text.SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ssZ", java.util.Locale.US).format(java.util.Date()))
+                    .put("stack", stack.take(6000))
+                File(dir, CRASH_FILE).writeText(json.toString())
+            } catch (_: Throwable) {
+            }
+            previous?.uncaughtException(thread, error)
+        }
+    }
+
+    /** Salva o texto em Downloads e devolve o caminho exibido, ou null se falhar. */
+    private fun saveToDownloads(name: String, content: String): String? {
+        val bytes = content.toByteArray(Charsets.UTF_8)
+        return if (Build.VERSION.SDK_INT >= 29) {
+            val values = ContentValues().apply {
+                put(MediaStore.Downloads.DISPLAY_NAME, name)
+                put(MediaStore.Downloads.MIME_TYPE, "text/plain")
+                put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS)
+            }
+            val uri = contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values) ?: return null
+            val out = contentResolver.openOutputStream(uri) ?: return null
+            out.use { it.write(bytes) }
+            "Downloads/$name"
+        } else {
+            val dir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
+            dir.mkdirs()
+            File(dir, name).writeBytes(bytes)
+            "Downloads/$name"
+        }
+    }
+
+    companion object {
+        private const val CRASH_FILE = "native_crash.json"
+        @Volatile private var crashHandlerInstalled = false
     }
 
     override fun onDestroy() {

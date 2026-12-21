@@ -4,6 +4,9 @@ import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:uuid/uuid.dart';
+import 'app_log.dart';
+import 'log_masker.dart';
+import 'log_uploader.dart';
 
 /// Resultado de uma consulta ao servidor de licenças
 class LicenseSyncResult {
@@ -60,6 +63,10 @@ class LicenseService {
   /// Última resposta do servidor para esta licença
   static bool _serverLicensed = false;
   static String _serverStatus = '';
+
+  /// Chamado depois de cada validação com o servidor (usado pelo envio de
+  /// logs para liberar ou travar o envio).
+  static void Function(bool licensed)? onValidated;
 
   @visibleForTesting
   static http.Client? httpClient;
@@ -227,12 +234,38 @@ class LicenseService {
   static Future<LicenseSyncResult> syncValidity() async {
     await load();
     if (!needsServerCheck) {
+      onValidated?.call(isLicenseValid());
       return const LicenseSyncResult(
         ok: true,
         changed: false,
         message: 'Vigência em dia.',
       );
     }
+    return _checkServer(activationCode, activating: false);
+  }
+
+  /// Dados do aparelho para a API de logs. Só existem depois que o servidor
+  /// reconheceu o código de ativação ao menos uma vez e o device_uid foi
+  /// gerado; antes disso devolve null (nada é enviado). Nunca lança.
+  static Future<LogCredentials?> logCredentials() async {
+    try {
+      await load();
+      final code = _code ?? '';
+      if (code.isEmpty) return null;
+      final prefs = await SharedPreferences.getInstance();
+      final uid = prefs.getString(_keyDeviceUid) ?? '';
+      if (uid.isEmpty) return null;
+      LogMasker.addSecret(code);
+      return LogCredentials(apiKey: _apiKey, code: code, deviceUid: uid);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Consulta o servidor agora, mesmo com a vigência em dia. Isso também
+  /// cadastra o aparelho no painel. Nunca lança.
+  static Future<LicenseSyncResult> revalidate() async {
+    await load();
     return _checkServer(activationCode, activating: false);
   }
 
@@ -256,6 +289,7 @@ class LicenseService {
     }
 
     final client = httpClient ?? http.Client();
+    final timer = Stopwatch()..start();
     try {
       final prefs = await SharedPreferences.getInstance();
       final response = await client
@@ -285,17 +319,31 @@ class LicenseService {
 
       final message = (data['message'] ?? '').toString();
       final status = (data['status'] ?? '').toString();
+      AppLog.i(
+        LogTag.licenca,
+        'Consulta de licença',
+        context: {
+          'rota': 'license.php',
+          'http': response.statusCode,
+          'status': status,
+          'licenciado': data['licensed'],
+          'duracao_ms': timer.elapsedMilliseconds,
+        },
+      );
       // "client" só vem quando o servidor encontrou a licença deste código.
       if (data['client'] == null) {
         // Código digitado errado não derruba a licença que já está salva.
         if (!activating) await _saveServerAnswer(prefs, false, status);
+        onValidated?.call(isLicenseValid());
         return LicenseSyncResult(ok: false, changed: false, message: message);
       }
 
       _code = code;
+      LogMasker.addSecret(code);
       await prefs.setString(_keyCode, code);
       await _saveServerAnswer(prefs, data['licensed'] == true, status);
       final changed = await _applyServerValidity(prefs, data);
+      onValidated?.call(isLicenseValid());
       return LicenseSyncResult(
         ok: true,
         changed: changed,
@@ -305,6 +353,15 @@ class LicenseService {
       );
     } catch (e) {
       debugPrint('⚠️ Erro ao consultar servidor de licenças: $e');
+      AppLog.w(
+        LogTag.licenca,
+        'Falha ao consultar o servidor de licenças',
+        context: {
+          'rota': 'license.php',
+          'duracao_ms': timer.elapsedMilliseconds,
+        },
+        error: e,
+      );
       return const LicenseSyncResult(
         ok: false,
         changed: false,

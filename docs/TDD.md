@@ -177,6 +177,9 @@ Introduzido na 1.5.1 depois de crashes em produção ("app has a bug"):
 
 Efeito colateral aceito: em release, erros não tratados não derrubam o app, mas também não aparecem para o usuário. Não há serviço de relatório de crashes; o Play Console (com o `mapping.txt`) é a fonte.
 
+### 9.1 Logs remotos (issue #10)
+`AppLog` (`lib/services/app_log.dart`) mascara (`LogMasker`), grava no log local (`app_log.txt`, até ~1 MB) e enfileira em `LogQueue` (`log_queue.json`, 500 itens). `LogUploader` envia para `POST https://ibyt.com.br/api/device-log.php` com as mesmas credenciais da licença (`LicenseService.logCredentials`). Crash nativo: `MainActivity` grava `native_crash.json` no handler de exceções e o app o registra como `fatal` na abertura seguinte. O canal `com.ibyt.connect_acd/logs` também grava o log baixado em `Downloads`. Nível mínimo remoto: `info` (`AppLog.minRemoteLevel`).
+
 ## 10. Build, distribuição e segurança
 
 - **Plataforma:** Android, `minSdk 24`, `targetSdk`/`compileSdk 36`, Java/Kotlin target 11, NDK 27, ABIs `armeabi-v7a`, `arm64-v8a`, `x86_64`.
@@ -198,6 +201,9 @@ Efeito colateral aceito: em release, erros não tratados não derrubam o app, ma
 | `test/about_screen_test.dart` | URL da política de privacidade/termos e ausência da URL antiga (404) |
 | `test/socket_config_test.dart` | Opções de keep-alive por sistema (Android usa as do Linux) |
 | `test/action_guard_test.dart` | `ActionGuard`: ignora chamada repetida durante a execução e o cooldown, libera depois e após erro |
+| `test/log_masker_test.dart` | Máscara LGPD (e-mail, CPF/CNPJ, telefone, cartão, Bearer/JWT, chaves sensíveis, código de ativação) e casos que não devem ser mascarados |
+| `test/log_queue_test.dart` | Fila de logs: limite de 500, prioridade de error/fatal, persistência em arquivo |
+| `test/log_uploader_test.dart` | Envio de logs: 200, 429, 413, backoff, sem licença, blocked, invalid_key, lote de 100 itens / 512 KB, um envio por vez |
 | `test/telnet_service_test.dart` | Detecção de queda: silêncio, servidor que fecha (notifica uma vez), IAC contínuo mantém viva, `disconnect` manual não notifica; sinal de vida `IAC NOP` após ociosidade, reiniciado por escrita e parado no `disconnect` |
 | `test/telnet_protocol_test.dart` | Separação de IAC (inclusive partido entre pacotes), negociação de opções, `IAC IAC`, Windows-1252 nos dois sentidos |
 | `test/license_service_test.dart` | Regras da seção 7.3 com servidor e relógio simulados |
@@ -228,6 +234,7 @@ Lacunas: não há testes de integração nem de `DatabaseService`, `ConnectionMa
 | Perfil do DataWedge criado pelo app | Elimina configuração manual em cada coletor. |
 | Watchdog de 15 s sem bytes para dar a conexão por perdida (issue #5) | O keep-alive do TCP leva minutos; o AYT do Protheus chega várias vezes por segundo, então 15 s de silêncio já é queda de verdade. |
 | Navegação protegida por `ActionGuard` (issue #8) | Toque duplo empilhava duas telas durante a animação e gerava o erro `RenderFractionalTranslation not laid out`; também abria duas sessões Telnet da mesma conexão. |
+| Logs remotos com fila persistida e máscara obrigatória (issue #10) | Diagnosticar quedas e travas em campo sem depender de foto/vídeo; a máscara antes de enfileirar atende à LGPD. O log local baixado é apagado em seguida para não acumular. |
 | Somente Android | Os coletores Zebra são Android; manter outras plataformas só custava build e manutenção. |
 | JDK 17 fixado no CI | O runner passou a usar JDK 25, incompatível com o Kotlin 2.1.0 do projeto. |
 | Homologação pela branch `release` com app DEV (issue #4) | Nada vai para produção sem teste no coletor e aprovação do responsável. |

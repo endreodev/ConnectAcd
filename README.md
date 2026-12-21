@@ -140,7 +140,7 @@ O que muda no app DEV (`android/app/build.gradle.kts`, ativado por `CONNECTACD_D
 |---|---|---|
 | Pacote | `com.ibyt.connect_acd` | `com.ibyt.connect_acd.dev` |
 | Nome no aparelho | ConnectACD | ConnectACD DEV |
-| Versão | `1.6.10` | `1.6.10-dev` |
+| Versão | `1.7.0` | `1.7.0-dev` |
 | Perfil DataWedge | `ConnectAcdProfile` | `ConnectAcdDevProfile` |
 | Ação do scan | `com.ibyt.connect_acd.SCAN` | `com.ibyt.connect_acd.dev.SCAN` |
 
@@ -247,6 +247,29 @@ Permissões: Internet, estado de rede e Wi-Fi, wake lock, `com.symbol.datawedge.
 
 Aparelhos de referência: Zebra TC21/TC26 (Android 10+) e TC52/TC57 (Android 11+).
 
+### Logs do aplicativo (`AppLog`)
+
+Os logs de cada aparelho são enviados ao painel da IBYT (**ibyt.com.br/admin → Licenças → Aparelhos → Logs**) para diagnóstico em campo.
+
+**Como usar** (`lib/services/app_log.dart`):
+
+```dart
+AppLog.i(LogTag.telnet, 'Conexão estabelecida', context: {'host': host});
+AppLog.e(LogTag.api, 'Falha na chamada', context: {'http': 500}, error: e, stackTrace: st);
+```
+
+Níveis: `d` (debug, só local), `i`, `w`, `e` e `f` (fatal). Erros não tratados do Flutter e crashes nativos são registrados como `fatal` e enviados na abertura seguinte.
+
+**Tags padrão:** `boot`, `licenca`, `api`, `telnet`, `ui`, `scanner`, `banco`, `crash` (`LogTag`).
+
+**Funcionamento:** fila local persistida (máx. 500 itens; `error` e `fatal` são os últimos a serem descartados), enviada em lotes de até 100 itens / 512 KB a cada 60 s, ao ir para segundo plano, 5 s após um `error`/`fatal` e após a validação da licença. Nada é enviado antes de o aparelho ter código de ativação e `device_uid` validados. Falha de envio nunca trava o app (backoff de 30 s a 15 min).
+
+**É PROIBIDO logar** (LGPD): senha, token, `api_key`, código de ativação, cookies, cabeçalhos de autenticação, CPF/CNPJ, e-mail, telefone, endereço, nome de clientes, conteúdo de mensagens, fotos ou arquivos, e corpo inteiro de requisição ou resposta (só método, rota, status e duração). O `LogMasker` troca por `***` o que reconhece, mas ele é a última barreira, não a primeira.
+
+**Baixar o log do aparelho:** menu ⋮ da tela inicial ou tela *Sobre* → *Baixar log do aparelho*. Grava o arquivo em `Downloads` e, em seguida, apaga o log local para não acumular.
+
+**Testar manualmente:** gerar um log de cada nível, desligar a internet, religar e conferir no painel que chegaram sem duplicar (o servidor deduplica por `event_id`).
+
 ## 8. Solução de problemas
 
 | Sintoma | Causa e solução |
@@ -262,7 +285,8 @@ Aparelhos de referência: Zebra TC21/TC26 (Android 10+) e TC52/TC57 (Android 11+
 
 | Versão | Principais mudanças |
 |---|---|
-| 1.6.10 | TCP keep-alive ativo no Android (#2); link da Política de Privacidade e Termos corrigido (#3); fluxo com branch `release` e app DEV (#4). |
+| 1.7.0 | Logs remotos para o painel da IBYT e botão "Baixar log do aparelho" (#10); correção de toque duplo que gerava tela de erro (#8). |
+| 1.6.10 | Detecção de queda com aviso "Conexão perdida" (#5), sessão mantida em segundo plano (#7), TCP keep-alive ativo no Android (#2); link da Política de Privacidade e Termos corrigido (#3); fluxo com branch `release` e app DEV (#4). |
 | 1.6.9 | Protocolo Telnet (IAC) e Windows-1252 para o Protheus; CI com JDK 17; projeto passa a ser somente Android. |
 | 1.6.8 | Licença por código de ativação validada no servidor. |
 | 1.6.7 | `targetSdk 36` (Android 16), vigência da licença e aviso de renovação. |

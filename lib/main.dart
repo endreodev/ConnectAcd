@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'providers/connection_provider.dart';
 import 'screens/splash_screen.dart';
+import 'services/app_log.dart';
 import 'services/connection_manager.dart';
 import 'services/license_service.dart';
 
@@ -17,6 +18,15 @@ void main() async {
 
       // Configurar tratamento global de erros ANTES de qualquer outra coisa
       _setupErrorHandling();
+
+      // Logs remotos: fila persistida, log local e envio ao painel da IBYT
+      LicenseService.onValidated = (licensed) =>
+          AppLog.onLicenseValidated(licensed: licensed);
+      await AppLog.init(
+        credentials: LicenseService.logCredentials,
+        revalidateLicense: LicenseService.revalidate,
+      );
+      AppLog.i(LogTag.boot, 'App iniciado');
 
       // Configurar ErrorWidget builder para evitar tela vermelha de erro
       ErrorWidget.builder = (FlutterErrorDetails details) {
@@ -61,6 +71,7 @@ void main() async {
       runApp(const ConnectAcdApp());
     },
     (error, stackTrace) {
+      AppLog.recordUncaught(error, stackTrace);
       debugPrint('🔴 Uncaught error in zone: $error');
       debugPrint('Stack trace: $stackTrace');
     },
@@ -76,6 +87,7 @@ void _setupErrorHandling() {
     debugPrint('🔴 Flutter Error: ${details.exception}');
     debugPrint('📍 Library: ${details.library}');
     debugPrint('📝 Context: ${details.context}');
+    AppLog.recordFlutterError(details);
 
     // Log completo da stack trace em debug
     if (kDebugMode) {
@@ -91,6 +103,7 @@ void _setupErrorHandling() {
 
   // Captura erros assíncronos não tratados (Platform errors)
   PlatformDispatcher.instance.onError = (error, stack) {
+    AppLog.recordUncaught(error, stack);
     debugPrint('🔴 Platform Error: $error');
     debugPrint('Stack trace:\n$stack');
 
@@ -158,6 +171,7 @@ class _ConnectAcdAppState extends State<ConnectAcdApp>
     // primeiro plano (KeepAliveService) segura Wi-Fi e CPU. O operador volta
     // exatamente de onde parou. A sessão termina ao sair da tela do terminal.
     debugPrint('App minimizado - sessões mantidas em segundo plano');
+    AppLog.onBackground();
   }
 
   void _handleAppResumed() {
